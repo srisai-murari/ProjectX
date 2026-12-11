@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+@theme {
+  --color-success: #1E7A46;
+  --color-on-success: #FFFFFF;
+  --color-warning: #B45309;
+  --color-on-warning: #FFFFFF;
+
+  --color-light-primary: #96180C;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-container: #B83222;
+  --color-light-on-primary-container: #FFD8D2;
+  --color-light-secondary: #94483C;
+  --color-light-on-secondary: #FFFFFF;
+  --color-light-secondary-container: #FD9C8C;
+  --color-light-on-secondary-container: #773127;
+  --color-light-tertiary: #005079;
+  --color-light-on-tertiary: #FFFFFF;
+  --color-light-tertiary-container: #00699D;
+  --color-light-on-tertiary-container: #C7E4FF;
+  --color-light-error: #BA1A1A;
+  --color-light-on-error: #FFFFFF;
+  --color-light-error-container: #FFDAD6;
+  --color-light-on-error-container: #93000A;
+  --color-light-background: #FFF8F6;
+  --color-light-on-background: #261816;
+  --color-light-surface: #FFF8F6;
+  --color-light-surface-dim: #EED4D0;
+  --color-light-surface-bright: #FFF8F6;
+  --color-light-surface-container-lowest: #FFFFFF;
+  --color-light-surface-container-low: #FFF0EE;
+  --color-light-surface-container: #FFE9E5;
+  --color-light-surface-container-high: #FDE2DE;
+  --color-light-surface-container-highest: #F7DDD8;
+  --color-light-on-surface: #261816;
+  --color-light-surface-variant: #FFDAD4;
+  --color-light-on-surface-variant: #59413D;
+  --color-light-outline: #8D706B;
+  --color-light-outline-variant: #E1BFB9;
+  --color-light-inverse-surface: #3C2D2A;
+  --color-light-inverse-on-surface: #FFEDEA;
+  --color-light-inverse-primary: #FFB4A8;
+
+  --font-display: "Wix Madefor Display", sans-serif;
+  --font-headline: "Wix Madefor Display", sans-serif;
+  --font-title: "Instrument Sans", sans-serif;
+  --font-body: "Instrument Sans", sans-serif;
+  --font-label: "Instrument Sans", sans-serif;
+  --font-mono: "Red Hat Mono", monospace;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 40px;
+  --spacing-page-margin: 16px;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-light-surface);
+    color: var(--color-light-on-surface);
+    font-family: var(--font-body);
+  }
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

@@ -1,0 +1,375 @@
+{
+  "entities": {
+    "Order": {
+      "title": "Order",
+      "description": "A paid QR table order created without customer login and managed across Kitchen, Waiter, and Manager consoles.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Ticket identifier such as KT-408-21."
+        },
+        "tableId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 8,
+          "pattern": "^table-[0-9]{2}$",
+          "description": "Canonical QR table slug such as table-07."
+        },
+        "table": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 8,
+          "pattern": "^Table [0-9]{2}$",
+          "description": "Display table label such as Table 07."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "prep", "ready", "delivered"],
+          "description": "Lifecycle stage of the kitchen ticket."
+        },
+        "dispatchedToWaiter": {
+          "type": "boolean",
+          "description": "True once dispatched from kitchen pass or served to table."
+        },
+        "waiter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Assigned floor waiter name."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Optional cooking instructions for the kitchen."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of ordered dish entries (1 to 10 entries)."
+        },
+        "subtotal": {
+          "type": "number",
+          "description": "Pre-tax subtotal in INR."
+        },
+        "tax": {
+          "type": "number",
+          "description": "5% GST tax amount in INR."
+        },
+        "total": {
+          "type": "number",
+          "description": "Total paid amount in INR."
+        },
+        "payLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Payment method and transaction reference label."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the order was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the order was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "tableId",
+        "table",
+        "status",
+        "dispatchedToWaiter",
+        "waiter",
+        "note",
+        "items",
+        "subtotal",
+        "tax",
+        "total",
+        "payLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TableSession": {
+      "title": "TableSession",
+      "description": "Active QR table session keyed by tableId (table-01..table-99). Any customer scanning the table QR reads this single document without login and stays bound to the active order until the waiter clicks Delivered.",
+      "type": "object",
+      "properties": {
+        "tableId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 8,
+          "pattern": "^table-[0-9]{2}$",
+          "description": "Canonical QR table slug matching the document ID."
+        },
+        "table": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 8,
+          "pattern": "^Table [0-9]{2}$",
+          "description": "Display table label such as Table 07."
+        },
+        "activeOrderId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Current or most recently delivered order ID for this table."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "prep", "ready", "delivered"],
+          "description": "Live status synced atomically from the order document."
+        },
+        "dispatchedToWaiter": {
+          "type": "boolean",
+          "description": "True once kitchen dispatches the order to the floor waiter."
+        },
+        "waiter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Assigned floor waiter name."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Cooking instructions attached to the table order."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of ordered dish entries (1 to 10 entries)."
+        },
+        "subtotal": {
+          "type": "number",
+          "description": "Pre-tax subtotal in INR."
+        },
+        "tax": {
+          "type": "number",
+          "description": "5% GST tax amount in INR."
+        },
+        "total": {
+          "type": "number",
+          "description": "Total paid amount in INR."
+        },
+        "payLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Payment reference label."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when this table order started."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last status change."
+        }
+      },
+      "required": [
+        "tableId",
+        "table",
+        "activeOrderId",
+        "status",
+        "dispatchedToWaiter",
+        "waiter",
+        "note",
+        "items",
+        "subtotal",
+        "tax",
+        "total",
+        "payLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MenuCatalog": {
+      "title": "MenuCatalog",
+      "description": "Single-document public menu availability state (/menuCatalog/availability).",
+      "type": "object",
+      "properties": {
+        "outOfStockIds": {
+          "type": "array",
+          "description": "Bounded list (up to 40) of dish IDs currently marked out of stock."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last availability update."
+        }
+      },
+      "required": ["outOfStockIds", "updatedAt"]
+    },
+    "MenuItemsConfig": {
+      "title": "MenuItemsConfig",
+      "description": "Single-document manager-managed menu additions and removed default item IDs (/menuCatalog/menuItems).",
+      "type": "object",
+      "properties": {
+        "customItems": {
+          "type": "array",
+          "description": "Bounded list (up to 40) of custom menu items added by the manager."
+        },
+        "removedIds": {
+          "type": "array",
+          "description": "Bounded list (up to 40) of default dish IDs removed by the manager."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last menu catalog change."
+        }
+      },
+      "required": ["customItems", "removedIds", "updatedAt"]
+    },
+    "TablesConfig": {
+      "title": "TablesConfig",
+      "description": "Single-document manager-managed restaurant tables directory with active / out-of-order statuses and assigned waiter names (/menuCatalog/tables).",
+      "type": "object",
+      "properties": {
+        "tables": {
+          "type": "array",
+          "description": "Bounded list (up to 40) of configured tables with id, number, label, status, and optional assignedWaiter."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last floor table change."
+        }
+      },
+      "required": ["tables", "updatedAt"]
+    },
+    "CategoriesConfig": {
+      "title": "CategoriesConfig",
+      "description": "Single-document manager-managed menu categories list (/menuCatalog/categories).",
+      "type": "object",
+      "properties": {
+        "categories": {
+          "type": "array",
+          "description": "Bounded list (1 to 25) of menu categories with slug id and display label."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last category update."
+        }
+      },
+      "required": ["categories", "updatedAt"]
+    },
+    "DishPhoto": {
+      "title": "DishPhoto",
+      "description": "Compressed JPEG thumbnail uploaded from device or captured from camera for a custom menu dish (/dishPhotos/{photoId}).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Photo identifier matching the document ID."
+        },
+        "dataUrl": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 65000,
+          "pattern": "^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$",
+          "description": "Compressed base64 image data URL (strictly <= 65 KB)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the photo was stored."
+        }
+      },
+      "required": ["id", "dataUrl", "createdAt"]
+    },
+    "StaffAccount": {
+      "title": "StaffAccount",
+      "description": "Manager-created restaurant staff account for Waiter and Kitchen console logins (salted SHA-256 password hash, zero OAuth).",
+      "type": "object",
+      "properties": {
+        "staffId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[a-z0-9_\\-]+$",
+          "description": "Lowercase staff login identifier matching the document ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Full display name of the staff member."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["waiter", "kitchen", "both"],
+          "description": "Assigned console role."
+        },
+        "salt": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]+$",
+          "description": "Random hex salt for password hashing."
+        },
+        "passwordHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "SHA-256 hex digest of salt + password."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the staff account was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last password reset or role update."
+        }
+      },
+      "required": [
+        "staffId",
+        "name",
+        "role",
+        "salt",
+        "passwordHash",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Paid QR table orders synced live across Kitchen Display, Waiter Queue, and Manager Dashboard."
+    },
+    "/tableSessions/{tableId}": {
+      "schema": { "$ref": "#/entities/TableSession" },
+      "description": "Per-table QR session document (table-01..table-99) read directly by customers without login and locked until marked Delivered."
+    },
+    "/menuCatalog/{catalogId}": {
+      "schema": { "$ref": "#/entities/MenuCatalog" },
+      "description": "Single-document restaurant config records (/menuCatalog/availability, /menuCatalog/menuItems, /menuCatalog/tables, /menuCatalog/categories)."
+    },
+    "/dishPhotos/{photoId}": {
+      "schema": { "$ref": "#/entities/DishPhoto" },
+      "description": "Individual compressed dish photos uploaded or captured in Manager Portal (single-doc get only, no list)."
+    },
+    "/staffAccounts/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffAccount" },
+      "description": "Manager-controlled Waiter & Kitchen staff IDs with salted SHA-256 password hashes."
+    }
+  }
+}

@@ -1,0 +1,641 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Katsu — Search, Filter &amp; Explore</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="b0a6c0cbbc0baaad===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#1E7A46',
+        'on-success': '#FFFFFF',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'light-primary': '#96180C',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#B83222',
+        'light-on-primary-container': '#FFD8D2',
+        'light-secondary': '#94483C',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FD9C8C',
+        'light-on-secondary-container': '#773127',
+        'light-tertiary': '#005079',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#00699D',
+        'light-on-tertiary-container': '#C7E4FF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFF8F6',
+        'light-on-background': '#261816',
+        'light-surface': '#FFF8F6',
+        'light-surface-dim': '#EED4D0',
+        'light-surface-bright': '#FFF8F6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FFF0EE',
+        'light-surface-container': '#FFE9E5',
+        'light-surface-container-high': '#FDE2DE',
+        'light-surface-container-highest': '#F7DDD8',
+        'light-on-surface': '#261816',
+        'light-surface-variant': '#FFDAD4',
+        'light-on-surface-variant': '#59413D',
+        'light-outline': '#8D706B',
+        'light-outline-variant': '#E1BFB9',
+        'light-inverse-surface': '#3C2D2A',
+        'light-inverse-on-surface': '#FFEDEA',
+        'light-inverse-primary': '#FFB4A8',
+        'dark-primary': '#FFB4A8',
+        'dark-on-primary': '#680200',
+        'dark-primary-container': '#B83222',
+        'dark-on-primary-container': '#FFD8D2',
+        'dark-secondary': '#FFB4A8',
+        'dark-on-secondary': '#591B13',
+        'dark-secondary-container': '#773127',
+        'dark-on-secondary-container': '#FC9B8C',
+        'dark-tertiary': '#90CDFF',
+        'dark-on-tertiary': '#003350',
+        'dark-tertiary-container': '#00699D',
+        'dark-on-tertiary-container': '#C7E4FF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#1D100E',
+        'dark-on-background': '#F7DDD8',
+        'dark-surface': '#1D100E',
+        'dark-surface-dim': '#1D100E',
+        'dark-surface-bright': '#463533',
+        'dark-surface-container-lowest': '#170B09',
+        'dark-surface-container-low': '#261816',
+        'dark-surface-container': '#2A1C1A',
+        'dark-surface-container-high': '#352624',
+        'dark-surface-container-highest': '#41312E',
+        'dark-on-surface': '#F7DDD8',
+        'dark-surface-variant': '#59413D',
+        'dark-on-surface-variant': '#E1BFB9',
+        'dark-outline': '#A98A84',
+        'dark-outline-variant': '#59413D',
+        'dark-inverse-surface': '#F7DDD8',
+        'dark-inverse-on-surface': '#3C2D2A',
+        'dark-inverse-primary': '#B12D1D',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600&amp;family=Red+Hat+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-screen w-full max-w-md mx-auto bg-light-surface flex flex-col relative">
+
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-page-margin pt-gutter-md pb-gutter-sm flex flex-col gap-gutter-sm">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrASZlem0MtHBfhOEdhKoyFNCsjCOLu67QaABXGB7riw0svqcL-iXgbB6BS26WoxdIZwk5p8FM9SXEMH6bYnAb58_ZPZr-uDt4-IG5YFBKAuKdd9mEjhXQuB9ak1Z5tvBd1CDjii2R_fp-ZvifTaBAcF_MS-mY2On4yjBYqQ3iMJ9TY7_g1M_52cyNsEqgNiQIyYaiPd9f2bRHe4PgP6RXBIbZYXCzd_ahyjL2XidRkbYVL4osLPT4YlTA8" alt="Katsu logo" class="w-9 h-9 rounded object-cover border border-light-outline-variant shrink-0" data-stitch-original-src="88d62812716d2bbf===../../images/katsu_funky_logo.jpg">
+          <div>
+            <h1 class="font-headline text-headline-lg-mobile text-light-on-surface leading-none" data-design-text-token="headline-lg-mobile">Explore</h1>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Search &amp; filter Katsu dishes</p>
+          </div>
+        </div>
+
+        <!-- COMPONENT: chip-with-icon -->
+        <button data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-on-surface border border-light-outline-variant shrink-0">
+          <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">qr_code_2</span>
+          <span class="font-mono text-mono-md whitespace-nowrap" data-design-text-token="mono-md">Table 07</span>
+        </button>
+      </div>
+
+      <!-- Search Bar -->
+      <div class="flex items-center gap-gutter-sm">
+        <label class="relative flex-1">
+          <span class="sr-only">Search dishes, ingredients, or tags</span>
+          <span class="material-symbols-outlined text-title-md text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+          <input id="explore-search" type="search" placeholder="Search katsu, curry, tofu, matcha..." class="w-full pl-9 pr-3 py-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:ring-2 focus:ring-light-primary focus:border-light-primary">
+        </label>
+        <button id="reset-filters-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="px-gutter-sm py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change shrink-0">
+          <span class="font-body text-label-lg whitespace-nowrap" data-design-text-token="label-lg">Reset</span>
+        </button>
+      </div>
+
+      <!-- Dietary & Quick Filters -->
+      <div class="flex items-center gap-gutter-sm overflow-x-auto no-scrollbar pb-gutter-xs">
+        <button type="button" data-filter="veg" aria-pressed="false" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" class="quick-filter-chip inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change shrink-0">
+          <span class="w-3 h-3 rounded-sm border border-success flex items-center justify-center shrink-0" aria-hidden="true">
+            <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+          </span>
+          <span class="font-body text-label-lg whitespace-nowrap" data-design-text-token="label-lg">Veg Only</span>
+        </button>
+
+        <button type="button" data-filter="under400" aria-pressed="false" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" class="quick-filter-chip inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change shrink-0">
+          <span class="font-body text-label-lg whitespace-nowrap" data-design-text-token="label-lg">Under ₹400</span>
+        </button>
+
+        <button type="button" data-filter="quick" aria-pressed="false" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" class="quick-filter-chip inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change shrink-0">
+          <span class="material-symbols-outlined text-body-md" aria-hidden="true">schedule</span>
+          <span class="font-body text-label-lg whitespace-nowrap" data-design-text-token="label-lg">Under 10 min</span>
+        </button>
+
+        <button type="button" data-filter="mild" aria-pressed="false" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" class="quick-filter-chip inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change shrink-0">
+          <span class="font-body text-label-lg whitespace-nowrap" data-design-text-token="label-lg">Mild Spice</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Explore Feed -->
+    <main class="flex-1 px-page-margin pt-gutter-md pb-32 flex flex-col gap-gutter-lg">
+
+      <!-- Popular Searches -->
+      <section aria-labelledby="popular-searches-heading" class="flex flex-col gap-gutter-sm">
+        <h2 id="popular-searches-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Popular at Table 07</h2>
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <button type="button" data-search-term="Rosu" class="search-suggestion inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">trending_up</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Rosu Katsu</span>
+          </button>
+          <button type="button" data-search-term="Curry" class="search-suggestion inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">trending_up</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Curry Bowl</span>
+          </button>
+          <button type="button" data-search-term="Tofu" class="search-suggestion inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Tofu Katsu</span>
+          </button>
+          <button type="button" data-search-term="Matcha" class="search-suggestion inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Iced Matcha</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Explore by Category Grid -->
+      <section aria-labelledby="collections-heading" class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <h2 id="collections-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Browse Collections</h2>
+          <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Tap to filter</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-sm items-stretch">
+          <button type="button" data-collection="katsu" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="collection-card h-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm flex items-center gap-gutter-sm text-left hover:bg-light-surface-container-low transition-colors duration-state-change">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAEdNS58t94B7V_u1p4qzUOciJLHd-Fj1MT_qk8F32ZEVXyaa83rjR_3f7sH7g40oAmcGRrkVaciy7D8ApATePPmTk0gyeGXplvKinmKu-KM421EiU1jcz_WXfNqC1UJh0aeQwCRXPjF7VMvTsAs0yx7oZnQ5rpA4XESZUPW-_2DtaproYLF5F1ZnA1A8q3z51RA0US8ciKZ2-lH3twgkdT3Fao6LyaGsamvYXkBNk-b3PJoA" alt="Crispy Cutlets" class="w-12 h-12 rounded object-cover shrink-0" data-stitch-original-src="c9495d7fb532e5f1===../../images/rosu_katsu.jpg">
+            <div class="min-w-0">
+              <div class="font-body text-label-lg text-light-on-surface" data-design-text-token="label-lg">Cutlets</div>
+              <div class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">2 dishes</div>
+            </div>
+          </button>
+
+          <button type="button" data-collection="curry" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="collection-card h-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm flex items-center gap-gutter-sm text-left hover:bg-light-surface-container-low transition-colors duration-state-change">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrC4QJ3e7COtYjZiZuyrMHKDJuH8Afv5kxwrfFSCzeXSb86k0YpGK6cyGBLCLRo5wt7pkyLGrMYohd9KcAbGoGSbD0piDBRfDUoJlysF01eZW6Q_GJgzqnfQ0GLEr3DQuXvN4GhYU4Z-4FC1WOvEV2qkXs63q5EVOjyawqfUYtMMw9DVQh3-mfv33N4adzcFx1tzGpUBZc-EM8VUBqtUteVw2jjjRkCzhfx2cKYvIYmG3p78_-E" alt="Curry Bowls" class="w-12 h-12 rounded object-cover shrink-0" data-stitch-original-src="d229e8e056d098fb===../../images/katsu_curry.jpg">
+            <div class="min-w-0">
+              <div class="font-body text-label-lg text-light-on-surface" data-design-text-token="label-lg">Curries</div>
+              <div class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">1 dish</div>
+            </div>
+          </button>
+
+          <button type="button" data-collection="sides" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="collection-card h-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm flex items-center gap-gutter-sm text-left hover:bg-light-surface-container-low transition-colors duration-state-change">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrD5mxYDbDEW1C0pzo_btONL4eaoX4yMhw-r8lGDst56KNQvUoQRU2td7fz22PK3mWm4DL4xikwJIA4kmcX-UzljLMHFDTSRUNzdt_Xa5zHGfAH5USydArxnvFYPjxFzRB919tMBL1b5LEC75OwfWYELpGAow35KfAjHkfwz-L3I2rvgOqmQW5VQlbAWGAnsokuFCz3Nlgh6R6XdMB-izdDiSV3_DTgPhZNtfswaxJg5dSJDjhI" alt="Sandos and Sides" class="w-12 h-12 rounded object-cover shrink-0" data-stitch-original-src="74527ff45a5d8bd4===../../images/gyoza_sides.jpg">
+            <div class="min-w-0">
+              <div class="font-body text-label-lg text-light-on-surface" data-design-text-token="label-lg">Sides</div>
+              <div class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">2 dishes</div>
+            </div>
+          </button>
+
+          <button type="button" data-collection="drinks" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="collection-card h-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm flex items-center gap-gutter-sm text-left hover:bg-light-surface-container-low transition-colors duration-state-change">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBSTlsJVtv6jXk_1qmzVUrqqbj5Ioln4amHIPdw_LpblpkJHdduG-IEfNkpZSNH1HTVDnBiFYhCgvqrD5rQlRYC_UfbTiQWsCQgGLdU-jQ-gFPdLo6OoGbyP6TVYVXNA020XeBATJWZG2JPqbsX0TRuvCp5oHTjpgg7E_XJV2l61VzJnybgME0a2iQD09Sr7WtjSuFAmenzuQY-wBJ4ZVvDRwZ9n0cqHdDPiDK-z4FbEVwBOQ" alt="Iced Drinks" class="w-12 h-12 rounded object-cover shrink-0" data-stitch-original-src="cb952520a9213d66===../../images/matcha_yuzu.jpg">
+            <div class="min-w-0">
+              <div class="font-body text-label-lg text-light-on-surface" data-design-text-token="label-lg">Drinks</div>
+              <div class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">1 drink</div>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- Filtered Results + Sort -->
+      <section aria-labelledby="results-heading" class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <div>
+            <h2 id="results-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Dishes</h2>
+            <span id="results-count" class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">6 matching</span>
+          </div>
+
+          <button id="sort-toggle-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">swap_vert</span>
+            <span id="sort-label" class="font-body text-body-sm whitespace-nowrap" data-design-text-token="body-sm">Sort: Popular</span>
+          </button>
+        </div>
+
+        <div id="explore-results-list" class="grid grid-cols-1 gap-gutter-md">
+          <!-- Rendered by inline script -->
+        </div>
+
+        <div id="explore-empty-state" class="hidden rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-lg text-center flex flex-col items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-headline-lg-mobile text-light-on-surface-variant" aria-hidden="true">search_off</span>
+          <p class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">No dishes match those filters</p>
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Tap Reset above to browse the full Table 07 menu.</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Sticky Bottom Cart Bar -->
+    <div id="sticky-cart-bar" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 px-page-margin pb-gutter-md pt-gutter-sm bg-gradient-to-t from-light-surface via-light-surface to-transparent pointer-events-none">
+      <div class="pointer-events-auto rounded-md bg-light-inverse-surface text-light-inverse-on-surface p-gutter-sm pl-gutter-md shadow-lg flex items-center justify-between gap-gutter-sm">
+        <div class="flex flex-col">
+          <span id="cart-bar-count" class="font-body text-body-sm text-light-inverse-on-surface opacity-90 tabular-nums" data-design-text-token="body-sm">2 items · Table 07</span>
+          <span id="cart-bar-total" class="font-mono text-title-md text-light-inverse-on-surface tabular-nums" data-design-text-token="title-md">₹700</span>
+        </div>
+
+        <!-- COMPONENT: button-with-icon -->
+        <button id="view-cart-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-inverse-primary">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
+          <span class="font-body text-label-lg" data-design-text-token="label-lg">View Cart</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script data-stitch-original-script="c9495d7fb532e5f1===../../images/rosu_katsu.jpg|||d229e8e056d098fb===../../images/katsu_curry.jpg|||d319a9bcd1935a7e===../../images/tofu_katsu.jpg|||4533e32799d38689===../../images/katsu_sando.jpg|||74527ff45a5d8bd4===../../images/gyoza_sides.jpg|||cb952520a9213d66===../../images/matcha_yuzu.jpg">
+    (function () {
+      const DISHES = [
+        {
+          id: "rosu-katsu",
+          name: "Signature Rosu Katsu",
+          category: "katsu",
+          price: 480,
+          veg: false,
+          prepMin: 12,
+          mild: true,
+          popularity: 1,
+          tag: "Bestseller · 12 min",
+          image: "https://lh3.googleusercontent.com/aida/ALJJyrAEdNS58t94B7V_u1p4qzUOciJLHd-Fj1MT_qk8F32ZEVXyaa83rjR_3f7sH7g40oAmcGRrkVaciy7D8ApATePPmTk0gyeGXplvKinmKu-KM421EiU1jcz_WXfNqC1UJh0aeQwCRXPjF7VMvTsAs0yx7oZnQ5rpA4XESZUPW-_2DtaproYLF5F1ZnA1A8q3z51RA0US8ciKZ2-lH3twgkdT3Fao6LyaGsamvYXkBNk-b3PJoA",
+          description: "24-hour brined chicken loin in coarse Japanese panko with shredded cabbage and tonkatsu glaze."
+        },
+        {
+          id: "katsu-curry",
+          name: "Golden Katsu Curry Bowl",
+          category: "curry",
+          price: 520,
+          veg: false,
+          prepMin: 14,
+          mild: false,
+          popularity: 2,
+          tag: "Chef Pick · 14 min",
+          image: "https://lh3.googleusercontent.com/aida/ALJJyrC4QJ3e7COtYjZiZuyrMHKDJuH8Afv5kxwrfFSCzeXSb86k0YpGK6cyGBLCLRo5wt7pkyLGrMYohd9KcAbGoGSbD0piDBRfDUoJlysF01eZW6Q_GJgzqnfQ0GLEr3DQuXvN4GhYU4Z-4FC1WOvEV2qkXs63q5EVOjyawqfUYtMMw9DVQh3-mfv33N4adzcFx1tzGpUBZc-EM8VUBqtUteVw2jjjRkCzhfx2cKYvIYmG3p78_-E",
+          description: "Crispy chicken katsu over steamed koshihikari rice with slow-simmered amber Japanese curry."
+        },
+        {
+          id: "tofu-katsu",
+          name: "Sesame Miso Tofu Katsu",
+          category: "katsu",
+          price: 410,
+          veg: true,
+          prepMin: 10,
+          mild: true,
+          popularity: 3,
+          tag: "Plant-Based · 10 min",
+          image: "https://lh3.googleusercontent.com/aida/ALJJyrAP_Hmw4xd7Q8wKmjoKStTuXFa1gAWFCCwdvz2bVicxrFwSgImKPxvAuaBYB8t4N0SWtEic7JqN2nA67A7RY8dCLq4ZYkUaMfJYKeVO11QXwcmE7hOWsBthcK2nyIaBFalS59AVyACqhL4L4_KGyPL_79sdcsd2YVjut4JDutZrbFd_lDH7ddN3NuOvnzH0qWwPawKudE66BMLNpuP5II5LeGza3-QU20MUrnoSJukt0S2Ifw",
+          description: "Silken-firm tofu crusted in crisp panko, finished with roasted sesame miso glaze and pickled radish."
+        },
+        {
+          id: "katsu-sando",
+          name: "Shokupan Katsu Sando",
+          category: "sides",
+          price: 390,
+          veg: false,
+          prepMin: 8,
+          mild: true,
+          popularity: 4,
+          tag: "Quick · 8 min",
+          image: "https://lh3.googleusercontent.com/aida/ALJJyrA272sCeMHbjHUfyHCXImzXnrFBlYYw_J2HFnl2WgaBdGcjsl4GdZmik_WoGhW4H7jPcxZ-QFkx-6Z5aAsAPur2Tum4wN2tyP4KynhxQ7EnQlA6ewQcEuRBL8jftMkcpfHk-yCnjMsWnHDtAoW-QD6gGegMdYD2p8HJsRsPAmNAZqzBTlrkRecegsDgXcl3wI4sR2ccWitnh5Ll4cZKd_SbKG164jOpYrLGw3ufesQuzrXyzA",
+          description: "Toasted Japanese milk bread stuffed with thick-cut katsu, karashi mustard mayo, and fine cabbage."
+        },
+        {
+          id: "gyoza-sides",
+          name: "Crispy Pork & Chive Gyoza",
+          category: "sides",
+          price: 320,
+          veg: false,
+          prepMin: 7,
+          mild: false,
+          popularity: 5,
+          tag: "6 Pieces · 7 min",
+          image: "https://lh3.googleusercontent.com/aida/ALJJyrD5mxYDbDEW1C0pzo_btONL4eaoX4yMhw-r8lGDst56KNQvUoQRU2td7fz22PK3mWm4DL4xikwJIA4kmcX-UzljLMHFDTSRUNzdt_Xa5zHGfAH5USydArxnvFYPjxFzRB919tMBL1b5LEC75OwfWYELpGAow35KfAjHkfwz-L3I2rvgOqmQW5VQlbAWGAnsokuFCz3Nlgh6R6XdMB-izdDiSV3_DTgPhZNtfswaxJg5dSJDjhI",
+          description: "Pan-seared dumplings with a lacy crisp base, served with house chili-oil soy dip."
+        },
+        {
+          id: "matcha-yuzu",
+          name: "Iced Matcha Yuzu Spritz",
+          category: "drinks",
+          price: 220,
+          veg: true,
+          prepMin: 4,
+          mild: true,
+          popularity: 6,
+          tag: "Chilled · 4 min",
+          image: "https://lh3.googleusercontent.com/aida/ALJJyrBSTlsJVtv6jXk_1qmzVUrqqbj5Ioln4amHIPdw_LpblpkJHdduG-IEfNkpZSNH1HTVDnBiFYhCgvqrD5rQlRYC_UfbTiQWsCQgGLdU-jQ-gFPdLo6OoGbyP6TVYVXNA020XeBATJWZG2JPqbsX0TRuvCp5oHTjpgg7E_XJV2l61VzJnybgME0a2iQD09Sr7WtjSuFAmenzuQY-wBJ4ZVvDRwZ9n0cqHdDPiDK-z4FbEVwBOQ",
+          description: "Ceremonial Uji matcha layered over sparkling yuzu citrus and crystal ice."
+        }
+      ];
+
+      const state = {
+        search: "",
+        collection: null,
+        filters: new Set(),
+        sort: "popular",
+        cart: {
+          "rosu-katsu": 1,
+          "matcha-yuzu": 1
+        }
+      };
+
+      const searchInput = document.getElementById("explore-search");
+      const resultsListEl = document.getElementById("explore-results-list");
+      const emptyEl = document.getElementById("explore-empty-state");
+      const countEl = document.getElementById("results-count");
+      const sortLabelEl = document.getElementById("sort-label");
+      const stickyBarEl = document.getElementById("sticky-cart-bar");
+      const cartBarCountEl = document.getElementById("cart-bar-count");
+      const cartBarTotalEl = document.getElementById("cart-bar-total");
+
+      function renderControlHTML(itemId) {
+        const qty = state.cart[itemId] || 0;
+        if (qty === 0) {
+          return `
+            <button
+              type="button"
+              data-action="add"
+              data-id="${itemId}"
+              data-component-id="button-secondary"
+              data-component-type="button"
+              data-component-variant="secondary"
+              class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-primary hover:bg-light-surface-container-low transition-colors duration-state-change"
+            >
+              <span class="font-body text-label-lg" data-design-text-token="label-lg">Add</span>
+            </button>
+          `;
+        }
+        return `
+          <div
+            role="group"
+            aria-label="Quantity"
+            data-component-id="stepper-standard"
+            data-component-type="stepper"
+            data-component-variant="standard"
+            class="inline-flex items-center rounded bg-light-primary text-light-on-primary p-gutter-xs gap-gutter-xs"
+          >
+            <button type="button" data-action="dec" data-id="${itemId}" aria-label="Decrease quantity" class="inline-flex items-center justify-center w-6 h-6 rounded-sm hover:bg-light-primary-container transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">remove</span>
+            </button>
+            <span class="w-6 text-center font-mono text-mono-md text-light-on-primary tabular-nums" data-design-text-token="mono-md">${qty}</span>
+            <button type="button" data-action="inc" data-id="${itemId}" aria-label="Increase quantity" class="inline-flex items-center justify-center w-6 h-6 rounded-sm hover:bg-light-primary-container transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+            </button>
+          </div>
+        `;
+      }
+
+      function renderResults() {
+        const q = state.search.trim().toLowerCase();
+        let filtered = DISHES.filter((item) => {
+          if (state.collection && item.category !== state.collection) return false;
+          if (state.filters.has("veg") && !item.veg) return false;
+          if (state.filters.has("under400") && item.price >= 400) return false;
+          if (state.filters.has("quick") && item.prepMin > 10) return false;
+          if (state.filters.has("mild") && !item.mild) return false;
+          if (q && !item.name.toLowerCase().includes(q) && !item.description.toLowerCase().includes(q) && !item.category.includes(q)) {
+            return false;
+          }
+          return true;
+        });
+
+        if (state.sort === "price-asc") {
+          filtered = filtered.slice().sort((a, b) => a.price - b.price);
+        } else {
+          filtered = filtered.slice().sort((a, b) => a.popularity - b.popularity);
+        }
+
+        countEl.textContent = `${filtered.length} matching`;
+
+        if (filtered.length === 0) {
+          resultsListEl.innerHTML = "";
+          emptyEl.classList.remove("hidden");
+        } else {
+          emptyEl.classList.add("hidden");
+          resultsListEl.innerHTML = filtered.map((item) => {
+            const vegBadge = item.veg
+              ? `<span class="w-3.5 h-3.5 rounded-sm border border-success flex items-center justify-center shrink-0" title="Vegetarian" aria-label="Vegetarian"><span class="w-1.5 h-1.5 rounded-full bg-success"></span></span>`
+              : `<span class="w-3.5 h-3.5 rounded-sm border border-light-primary flex items-center justify-center shrink-0" title="Non-vegetarian" aria-label="Non-vegetarian"><span class="w-1.5 h-1.5 rounded-full bg-light-primary"></span></span>`;
+
+            return `
+              <article
+                data-component-id="card-action"
+                data-component-type="card"
+                data-component-variant="action"
+                class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex items-stretch gap-gutter-md"
+              >
+                <div class="flex-1 flex flex-col justify-between gap-gutter-sm min-w-0">
+                  <div class="flex flex-col gap-gutter-xs">
+                    <div class="flex items-center gap-gutter-xs">
+                      ${vegBadge}
+                      <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">${item.tag}</span>
+                    </div>
+                    <h3 class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">${item.name}</h3>
+                    <p class="font-body text-body-sm text-light-on-surface-variant line-clamp-2 text-pretty" data-design-text-token="body-sm">${item.description}</p>
+                  </div>
+                  <div class="flex items-center justify-between gap-gutter-sm pt-gutter-xs">
+                    <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">₹${item.price}</span>
+                    <div>${renderControlHTML(item.id)}</div>
+                  </div>
+                </div>
+                <div class="w-24 h-24 rounded bg-light-surface-container overflow-hidden shrink-0 self-center">
+                  <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover" />
+                </div>
+              </article>
+            `;
+          }).join("");
+        }
+      }
+
+      function updateCartBar() {
+        let totalQty = 0;
+        let subtotal = 0;
+        Object.entries(state.cart).forEach(([id, qty]) => {
+          if (qty > 0) {
+            const item = DISHES.find((d) => d.id === id);
+            if (item) {
+              totalQty += qty;
+              subtotal += item.price * qty;
+            }
+          }
+        });
+
+        if (totalQty === 0) {
+          stickyBarEl.classList.add("hidden");
+        } else {
+          stickyBarEl.classList.remove("hidden");
+          cartBarCountEl.textContent = `${totalQty} ${totalQty === 1 ? "item" : "items"} · Table 07`;
+          cartBarTotalEl.textContent = `₹${subtotal}`;
+        }
+      }
+
+      function adjustItem(id, delta) {
+        const current = state.cart[id] || 0;
+        const next = Math.max(0, Math.min(20, current + delta));
+        if (next === 0) delete state.cart[id];
+        else state.cart[id] = next;
+        renderResults();
+        updateCartBar();
+      }
+
+      document.addEventListener("click", (e) => {
+        const actionBtn = e.target.closest("[data-action]");
+        if (actionBtn) {
+          const action = actionBtn.getAttribute("data-action");
+          const id = actionBtn.getAttribute("data-id");
+          if (action === "add" || action === "inc") adjustItem(id, 1);
+          if (action === "dec") adjustItem(id, -1);
+          return;
+        }
+
+        const filterChip = e.target.closest(".quick-filter-chip");
+        if (filterChip) {
+          const key = filterChip.getAttribute("data-filter");
+          if (state.filters.has(key)) state.filters.delete(key);
+          else state.filters.add(key);
+          const active = state.filters.has(key);
+          filterChip.setAttribute("aria-pressed", active ? "true" : "false");
+          filterChip.className = active
+            ? "quick-filter-chip inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-primary text-light-on-primary transition-colors duration-state-change shrink-0"
+            : "quick-filter-chip inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change shrink-0";
+          renderResults();
+          return;
+        }
+
+        const colCard = e.target.closest(".collection-card");
+        if (colCard) {
+          const col = colCard.getAttribute("data-collection");
+          state.collection = state.collection === col ? null : col;
+          document.querySelectorAll(".collection-card").forEach((c) => {
+            const isSel = c.getAttribute("data-collection") === state.collection;
+            c.className = isSel
+              ? "collection-card h-full rounded-md bg-light-surface-container border-2 border-light-primary p-gutter-sm flex items-center gap-gutter-sm text-left transition-colors duration-state-change"
+              : "collection-card h-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm flex items-center gap-gutter-sm text-left hover:bg-light-surface-container-low transition-colors duration-state-change";
+          });
+          renderResults();
+          return;
+        }
+
+        const sugBtn = e.target.closest(".search-suggestion");
+        if (sugBtn) {
+          state.search = sugBtn.getAttribute("data-search-term");
+          searchInput.value = state.search;
+          renderResults();
+        }
+      });
+
+      searchInput.addEventListener("input", function () {
+        state.search = this.value;
+        renderResults();
+      });
+
+      document.getElementById("sort-toggle-btn").addEventListener("click", () => {
+        state.sort = state.sort === "popular" ? "price-asc" : "popular";
+        sortLabelEl.textContent = state.sort === "popular" ? "Sort: Popular" : "Sort: Price Low";
+        renderResults();
+      });
+
+      document.getElementById("reset-filters-btn").addEventListener("click", () => {
+        state.search = "";
+        state.collection = null;
+        state.filters.clear();
+        searchInput.value = "";
+        document.querySelectorAll(".quick-filter-chip").forEach((c) => {
+          c.setAttribute("aria-pressed", "false");
+          c.className = "quick-filter-chip inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change shrink-0";
+        });
+        document.querySelectorAll(".collection-card").forEach((c) => {
+          c.className = "collection-card h-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm flex items-center gap-gutter-sm text-left hover:bg-light-surface-container-low transition-colors duration-state-change";
+        });
+        renderResults();
+      });
+
+      renderResults();
+      updateCartBar();
+    })();
+  </script>
+
+
+</body></html>

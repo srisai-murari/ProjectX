@@ -1,0 +1,391 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Security Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidStaffId(staffId) {
+      return staffId is string && staffId.size() >= 3 && staffId.size() <= 32 && staffId.matches('^[a-z0-9_\\-]+$');
+    }
+
+    function isValidTableId(tableId) {
+      return tableId is string && tableId.size() == 8 && tableId.matches('^table-[0-9]{2}$');
+    }
+
+    function isValidCategoryId(catId) {
+      return catId is string && catId.size() >= 2 && catId.size() <= 32 && catId.matches('^[a-z0-9\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidOrderItem(item) {
+      return item is map &&
+        item.keys().hasAll(['itemId', 'name', 'qty', 'price']) &&
+        item.keys().hasOnly(['itemId', 'name', 'qty', 'price']) &&
+        item.itemId is string && item.itemId.size() >= 1 && item.itemId.size() <= 64 && item.itemId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        item.name is string && item.name.size() >= 1 && item.name.size() <= 100 &&
+        item.qty is int && item.qty >= 1 && item.qty <= 20 &&
+        item.price is number && item.price >= 0 && item.price <= 20000;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'id', 'tableId', 'table', 'status', 'dispatchedToWaiter',
+          'waiter', 'note', 'items', 'subtotal', 'tax', 'total',
+          'payLabel', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'tableId', 'table', 'status', 'dispatchedToWaiter',
+          'waiter', 'note', 'items', 'subtotal', 'tax', 'total',
+          'payLabel', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id.size() >= 3 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isValidTableId(data.tableId) &&
+        data.table is string && data.table.size() == 8 && data.table == 'Table ' + data.tableId[6:8] &&
+        data.status in ['new', 'prep', 'ready', 'delivered'] &&
+        data.dispatchedToWaiter is bool &&
+        data.waiter is string && data.waiter.size() >= 1 && data.waiter.size() <= 64 &&
+        data.note is string && data.note.size() <= 200 &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 10 &&
+        isValidOrderItem(data.items[0]) &&
+        data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 100000 &&
+        data.tax is number && data.tax >= 0 && data.tax <= 20000 &&
+        data.total is number && data.total >= 0 && data.total <= 120000 &&
+        data.payLabel is string && data.payLabel.size() >= 1 && data.payLabel.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTableSession(data) {
+      return data.keys().hasAll([
+          'tableId', 'table', 'activeOrderId', 'status', 'dispatchedToWaiter',
+          'waiter', 'note', 'items', 'subtotal', 'tax', 'total',
+          'payLabel', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tableId', 'table', 'activeOrderId', 'status', 'dispatchedToWaiter',
+          'waiter', 'note', 'items', 'subtotal', 'tax', 'total',
+          'payLabel', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidTableId(data.tableId) &&
+        data.table is string && data.table.size() == 8 && data.table == 'Table ' + data.tableId[6:8] &&
+        data.activeOrderId is string && data.activeOrderId.size() >= 3 && data.activeOrderId.size() <= 64 && data.activeOrderId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.status in ['new', 'prep', 'ready', 'delivered'] &&
+        data.dispatchedToWaiter is bool &&
+        data.waiter is string && data.waiter.size() >= 1 && data.waiter.size() <= 64 &&
+        data.note is string && data.note.size() <= 200 &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 10 &&
+        isValidOrderItem(data.items[0]) &&
+        data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 100000 &&
+        data.tax is number && data.tax >= 0 && data.tax <= 20000 &&
+        data.total is number && data.total >= 0 && data.total <= 120000 &&
+        data.payLabel is string && data.payLabel.size() >= 1 && data.payLabel.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMenuCatalog(data) {
+      return data.keys().hasAll(['outOfStockIds', 'updatedAt']) &&
+        data.keys().hasOnly(['outOfStockIds', 'updatedAt']) &&
+        data.outOfStockIds is list &&
+        data.outOfStockIds.size() <= 40 &&
+        (data.outOfStockIds.size() == 0 || (
+          data.outOfStockIds[0] is string &&
+          data.outOfStockIds[0].size() >= 1 &&
+          data.outOfStockIds[0].size() <= 64 &&
+          data.outOfStockIds[0].matches('^[a-zA-Z0-9_\\-]+$')
+        )) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCustomMenuItem(item) {
+      return item is map &&
+        item.keys().hasAll([
+          'id', 'name', 'category', 'managerCategory', 'price', 'veg',
+          'prepMin', 'mild', 'popularity', 'tag', 'exploreTag', 'meta',
+          'image', 'description', 'inStock'
+        ]) &&
+        item.keys().hasOnly([
+          'id', 'name', 'category', 'managerCategory', 'price', 'veg',
+          'prepMin', 'mild', 'popularity', 'tag', 'exploreTag', 'meta',
+          'image', 'description', 'inStock'
+        ]) &&
+        item.id is string && item.id.size() >= 2 && item.id.size() <= 64 && item.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        item.name is string && item.name.size() >= 1 && item.name.size() <= 80 &&
+        isValidCategoryId(item.category) &&
+        item.managerCategory is string && item.managerCategory.size() >= 1 && item.managerCategory.size() <= 40 &&
+        item.price is number && item.price >= 1 && item.price <= 20000 &&
+        item.veg is bool &&
+        item.prepMin is int && item.prepMin >= 1 && item.prepMin <= 120 &&
+        item.mild is bool &&
+        item.popularity is int && item.popularity >= 1 && item.popularity <= 200 &&
+        item.tag is string && item.tag.size() <= 40 &&
+        item.exploreTag is string && item.exploreTag.size() <= 60 &&
+        item.meta is string && item.meta.size() <= 80 &&
+        item.image is string && item.image.size() >= 1 && item.image.size() <= 300 &&
+        item.description is string && item.description.size() >= 1 && item.description.size() <= 240 &&
+        item.inStock is bool;
+    }
+
+    function isValidMenuItemsConfig(data) {
+      return data.keys().hasAll(['customItems', 'removedIds', 'updatedAt']) &&
+        data.keys().hasOnly(['customItems', 'removedIds', 'updatedAt']) &&
+        data.customItems is list &&
+        data.customItems.size() <= 40 &&
+        (data.customItems.size() == 0 || isValidCustomMenuItem(data.customItems[0])) &&
+        data.removedIds is list &&
+        data.removedIds.size() <= 40 &&
+        (data.removedIds.size() == 0 || (
+          data.removedIds[0] is string &&
+          data.removedIds[0].size() >= 1 &&
+          data.removedIds[0].size() <= 64 &&
+          data.removedIds[0].matches('^[a-zA-Z0-9_\\-]+$')
+        )) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTableEntry(entry) {
+      return entry is map &&
+        entry.keys().hasAll(['id', 'number', 'label', 'status']) &&
+        entry.keys().hasOnly(['id', 'number', 'label', 'status', 'assignedWaiter']) &&
+        isValidTableId(entry.id) &&
+        entry.number is string && entry.number.size() == 2 && entry.number.matches('^[0-9]{2}$') &&
+        entry.label is string && entry.label.size() == 8 && entry.label == 'Table ' + entry.number &&
+        entry.status in ['active', 'out_of_order'] &&
+        (!('assignedWaiter' in entry) || (entry.assignedWaiter is string && entry.assignedWaiter.size() <= 64));
+    }
+
+    function isValidTablesConfig(data) {
+      return data.keys().hasAll(['tables', 'updatedAt']) &&
+        data.keys().hasOnly(['tables', 'updatedAt']) &&
+        data.tables is list &&
+        data.tables.size() <= 40 &&
+        (data.tables.size() == 0 || isValidTableEntry(data.tables[0])) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCategoryEntry(entry) {
+      return entry is map &&
+        entry.keys().hasAll(['id', 'label']) &&
+        entry.keys().hasOnly(['id', 'label']) &&
+        isValidCategoryId(entry.id) &&
+        entry.label is string && entry.label.size() >= 1 && entry.label.size() <= 40;
+    }
+
+    function isValidCategoriesConfig(data) {
+      return data.keys().hasAll(['categories', 'updatedAt']) &&
+        data.keys().hasOnly(['categories', 'updatedAt']) &&
+        data.categories is list &&
+        data.categories.size() >= 1 &&
+        data.categories.size() <= 25 &&
+        isValidCategoryEntry(data.categories[0]) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDishPhoto(data) {
+      return data.keys().hasAll(['id', 'dataUrl', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'dataUrl', 'createdAt']) &&
+        data.id is string && data.id.size() >= 3 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.dataUrl is string && data.dataUrl.size() >= 32 && data.dataUrl.size() <= 65000 &&
+        data.dataUrl.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$') &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidStaffAccount(data) {
+      return data.keys().hasAll([
+          'staffId', 'name', 'role', 'salt', 'passwordHash', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'staffId', 'name', 'role', 'salt', 'passwordHash', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidStaffId(data.staffId) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 64 &&
+        data.role in ['waiter', 'kitchen', 'both'] &&
+        data.salt is string && data.salt.size() >= 16 && data.salt.size() <= 64 && data.salt.matches('^[a-f0-9]+$') &&
+        data.passwordHash is string && data.passwordHash.size() == 64 && data.passwordHash.matches('^[a-f0-9]{64}$') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /orders/{orderId} ---
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId);
+
+      allow list: if resource.data.status in ['new', 'prep', 'ready', 'delivered'];
+
+      allow create: if isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().id == orderId &&
+        incoming().status == 'new' &&
+        incoming().dispatchedToWaiter == false &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/tableSessions/$(incoming().tableId)) &&
+        getAfter(/databases/$(database)/documents/tableSessions/$(incoming().tableId)).data.activeOrderId == orderId &&
+        getAfter(/databases/$(database)/documents/tableSessions/$(incoming().tableId)).data.status == 'new';
+
+      allow update: if isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().tableId == existing().tableId &&
+        incoming().table == existing().table &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        existing().status != 'delivered' &&
+        (
+          (existing().status == 'new' && incoming().status == 'prep' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          (existing().status == 'prep' && incoming().status == 'ready' &&
+            incoming().dispatchedToWaiter == true &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'dispatchedToWaiter', 'updatedAt'])) ||
+          (existing().status == 'prep' && incoming().status == 'ready' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['waiter', 'updatedAt'])) ||
+          (existing().status == 'ready' && incoming().status == 'delivered' &&
+            incoming().dispatchedToWaiter == true &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'dispatchedToWaiter', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(orderId);
+    }
+
+    // --- Collection: /tableSessions/{tableId} ---
+    match /tableSessions/{tableId} {
+      allow get: if isValidTableId(tableId);
+
+      allow list: if resource.data.status in ['new', 'prep', 'ready', 'delivered'];
+
+      allow create: if isValidTableId(tableId) &&
+        isValidTableSession(incoming()) &&
+        incoming().tableId == tableId &&
+        incoming().status == 'new' &&
+        incoming().dispatchedToWaiter == false &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/orders/$(incoming().activeOrderId));
+
+      allow update: if isValidTableId(tableId) &&
+        isValidTableSession(incoming()) &&
+        incoming().tableId == existing().tableId &&
+        incoming().table == existing().table &&
+        incoming().updatedAt == request.time &&
+        (
+          (existing().status == 'delivered' &&
+            incoming().status == 'new' &&
+            incoming().dispatchedToWaiter == false &&
+            incoming().createdAt == request.time &&
+            existsAfter(/databases/$(database)/documents/orders/$(incoming().activeOrderId)) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'activeOrderId', 'status', 'dispatchedToWaiter', 'waiter', 'note',
+              'items', 'subtotal', 'tax', 'total', 'payLabel', 'createdAt', 'updatedAt'
+            ])) ||
+          (incoming().activeOrderId == existing().activeOrderId &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'dispatchedToWaiter', 'waiter', 'updatedAt']))
+        );
+
+      allow delete: if isValidTableId(tableId);
+    }
+
+    // --- Collection: /menuCatalog/{catalogId} ---
+    // Four single-doc restaurant configs: availability, menuItems, tables, categories
+    match /menuCatalog/{catalogId} {
+      allow get: if catalogId in ['availability', 'menuItems', 'tables', 'categories'];
+
+      allow list: if false;
+
+      allow create: if (
+          (catalogId == 'availability' &&
+            isValidMenuCatalog(incoming()) &&
+            incoming().updatedAt == request.time) ||
+          (catalogId == 'menuItems' &&
+            isValidMenuItemsConfig(incoming()) &&
+            incoming().updatedAt == request.time) ||
+          (catalogId == 'tables' &&
+            isValidTablesConfig(incoming()) &&
+            incoming().updatedAt == request.time) ||
+          (catalogId == 'categories' &&
+            isValidCategoriesConfig(incoming()) &&
+            incoming().updatedAt == request.time)
+        );
+
+      allow update: if (
+          (catalogId == 'availability' &&
+            isValidMenuCatalog(incoming()) &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['outOfStockIds', 'updatedAt'])) ||
+          (catalogId == 'menuItems' &&
+            isValidMenuItemsConfig(incoming()) &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['customItems', 'removedIds', 'updatedAt'])) ||
+          (catalogId == 'tables' &&
+            isValidTablesConfig(incoming()) &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['tables', 'updatedAt'])) ||
+          (catalogId == 'categories' &&
+            isValidCategoriesConfig(incoming()) &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['categories', 'updatedAt']))
+        );
+
+      allow delete: if catalogId in ['availability', 'menuItems', 'tables', 'categories'];
+    }
+
+    // --- Collection: /dishPhotos/{photoId} ---
+    // Individual compressed dish thumbnails (single-doc get only; no list)
+    match /dishPhotos/{photoId} {
+      allow get: if isValidId(photoId);
+
+      allow list: if false;
+
+      allow create: if isValidId(photoId) &&
+        isValidDishPhoto(incoming()) &&
+        incoming().id == photoId &&
+        incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isValidId(photoId);
+    }
+
+    // --- Collection: /staffAccounts/{staffId} ---
+    match /staffAccounts/{staffId} {
+      allow get: if isValidStaffId(staffId);
+
+      allow list: if resource.data.role in ['waiter', 'kitchen', 'both'];
+
+      allow create: if isValidStaffId(staffId) &&
+        isValidStaffAccount(incoming()) &&
+        incoming().staffId == staffId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidStaffId(staffId) &&
+        isValidStaffAccount(incoming()) &&
+        incoming().staffId == existing().staffId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['salt', 'passwordHash', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'updatedAt'])
+        );
+
+      allow delete: if isValidStaffId(staffId);
+    }
+  }
+}

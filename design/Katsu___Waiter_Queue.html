@@ -1,0 +1,448 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Katsu — Waiter Queue</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="b0a6c0cbbc0baaad===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#1E7A46',
+        'on-success': '#FFFFFF',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'light-primary': '#96180C',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#B83222',
+        'light-on-primary-container': '#FFD8D2',
+        'light-secondary': '#94483C',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FD9C8C',
+        'light-on-secondary-container': '#773127',
+        'light-tertiary': '#005079',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#00699D',
+        'light-on-tertiary-container': '#C7E4FF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFF8F6',
+        'light-on-background': '#261816',
+        'light-surface': '#FFF8F6',
+        'light-surface-dim': '#EED4D0',
+        'light-surface-bright': '#FFF8F6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FFF0EE',
+        'light-surface-container': '#FFE9E5',
+        'light-surface-container-high': '#FDE2DE',
+        'light-surface-container-highest': '#F7DDD8',
+        'light-on-surface': '#261816',
+        'light-surface-variant': '#FFDAD4',
+        'light-on-surface-variant': '#59413D',
+        'light-outline': '#8D706B',
+        'light-outline-variant': '#E1BFB9',
+        'light-inverse-surface': '#3C2D2A',
+        'light-inverse-on-surface': '#FFEDEA',
+        'light-inverse-primary': '#FFB4A8',
+        'dark-primary': '#FFB4A8',
+        'dark-on-primary': '#680200',
+        'dark-primary-container': '#B83222',
+        'dark-on-primary-container': '#FFD8D2',
+        'dark-secondary': '#FFB4A8',
+        'dark-on-secondary': '#591B13',
+        'dark-secondary-container': '#773127',
+        'dark-on-secondary-container': '#FC9B8C',
+        'dark-tertiary': '#90CDFF',
+        'dark-on-tertiary': '#003350',
+        'dark-tertiary-container': '#00699D',
+        'dark-on-tertiary-container': '#C7E4FF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#1D100E',
+        'dark-on-background': '#F7DDD8',
+        'dark-surface': '#1D100E',
+        'dark-surface-dim': '#1D100E',
+        'dark-surface-bright': '#463533',
+        'dark-surface-container-lowest': '#170B09',
+        'dark-surface-container-low': '#261816',
+        'dark-surface-container': '#2A1C1A',
+        'dark-surface-container-high': '#352624',
+        'dark-surface-container-highest': '#41312E',
+        'dark-on-surface': '#F7DDD8',
+        'dark-surface-variant': '#59413D',
+        'dark-on-surface-variant': '#E1BFB9',
+        'dark-outline': '#A98A84',
+        'dark-outline-variant': '#59413D',
+        'dark-inverse-surface': '#F7DDD8',
+        'dark-inverse-on-surface': '#3C2D2A',
+        'dark-inverse-primary': '#B12D1D',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600&amp;family=Red+Hat+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-screen w-full max-w-md mx-auto bg-light-surface flex flex-col">
+
+    <!-- Sticky Waiter Queue Header -->
+    <header class="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-page-margin pt-gutter-md pb-gutter-sm flex flex-col gap-gutter-sm">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrASZlem0MtHBfhOEdhKoyFNCsjCOLu67QaABXGB7riw0svqcL-iXgbB6BS26WoxdIZwk5p8FM9SXEMH6bYnAb58_ZPZr-uDt4-IG5YFBKAuKdd9mEjhXQuB9ak1Z5tvBd1CDjii2R_fp-ZvifTaBAcF_MS-mY2On4yjBYqQ3iMJ9TY7_g1M_52cyNsEqgNiQIyYaiPd9f2bRHe4PgP6RXBIbZYXCzd_ahyjL2XidRkbYVL4osLPT4YlTA8" alt="Katsu logo" class="w-9 h-9 rounded object-cover border border-light-outline-variant shrink-0" data-stitch-original-src="88d62812716d2bbf===../../images/katsu_funky_logo.jpg">
+          <div class="min-w-0">
+            <h1 class="font-headline text-headline-lg-mobile text-light-on-surface leading-none" data-design-text-token="headline-lg-mobile">Waiter Queue</h1>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Rohan Kulkarni · Floor Service</p>
+          </div>
+        </div>
+
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-on-surface border border-light-outline-variant shrink-0">
+          <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+          <span class="font-body text-body-sm whitespace-nowrap" data-design-text-token="body-sm">Live Shift</span>
+        </div>
+      </div>
+
+      <!-- Waiter Status Filter Tabs -->
+      <nav id="waiter-subnav" aria-label="Order status tabs" class="flex items-center gap-gutter-sm overflow-x-auto no-scrollbar pb-gutter-xs">
+        <button type="button" data-tab="ready" data-component-id="chip-filter-active" data-component-type="chip" data-component-variant="filter" aria-pressed="true" class="waiter-tab inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary transition-colors duration-state-change shrink-0">
+          <span class="font-body text-label-lg whitespace-nowrap" data-design-text-token="label-lg">Ready Now</span>
+          <span id="tab-count-ready" class="font-mono text-body-sm tabular-nums" data-design-text-token="body-sm">(2)</span>
+        </button>
+
+        <button type="button" data-tab="prep" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" aria-pressed="false" class="waiter-tab inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change shrink-0">
+          <span class="font-body text-label-lg whitespace-nowrap" data-design-text-token="label-lg">In Kitchen</span>
+          <span id="tab-count-prep" class="font-mono text-body-sm tabular-nums" data-design-text-token="body-sm">(2)</span>
+        </button>
+
+        <button type="button" data-tab="delivered" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" aria-pressed="false" class="waiter-tab inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change shrink-0">
+          <span class="font-body text-label-lg whitespace-nowrap" data-design-text-token="label-lg">Delivered</span>
+          <span id="tab-count-delivered" class="font-mono text-body-sm tabular-nums" data-design-text-token="body-sm">(1)</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Waiter Role View -->
+    <main id="role-waiter-view" class="flex-1 px-page-margin pt-gutter-md pb-gutter-xl flex flex-col gap-gutter-lg">
+
+      <!-- Ready at Kitchen Pass Alert -->
+      <section id="ready-alert-banner" class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <div class="w-9 h-9 rounded-full bg-success text-on-success flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">notifications_active</span>
+          </div>
+          <div class="min-w-0">
+            <p id="ready-banner-title" class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">2 orders ready at pass</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Pick up hot dishes from counter</p>
+          </div>
+        </div>
+        <span class="font-mono text-mono-md text-light-primary whitespace-nowrap shrink-0" data-design-text-token="mono-md">Pass #1</span>
+      </section>
+
+      <!-- Orders List -->
+      <section aria-labelledby="orders-section-heading" class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <h2 id="orders-section-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Ready for Pickup</h2>
+          <span id="section-count" class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">2 tables</span>
+        </div>
+
+        <div id="waiter-orders-list" class="flex flex-col gap-gutter-md">
+          <!-- Rendered by inline script -->
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      const TASKS = [
+        {
+          id: "KT-407",
+          table: "Table 07",
+          status: "ready",
+          readyAgo: "Ready now",
+          note: "Extra tonkatsu sauce on the side",
+          items: [
+            { qty: 1, name: "Signature Rosu Katsu" },
+            { qty: 1, name: "Iced Matcha Yuzu Spritz" }
+          ]
+        },
+        {
+          id: "KT-403",
+          table: "Table 02",
+          status: "ready",
+          readyAgo: "Ready 2m ago",
+          note: "",
+          items: [
+            { qty: 1, name: "Golden Katsu Curry Bowl" },
+            { qty: 1, name: "Iced Matcha Yuzu Spritz" }
+          ]
+        },
+        {
+          id: "KT-405",
+          table: "Table 05",
+          status: "prep",
+          readyAgo: "Est. 4 min",
+          note: "",
+          items: [
+            { qty: 1, name: "Signature Rosu Katsu" },
+            { qty: 1, name: "Crispy Pork & Chive Gyoza" }
+          ]
+        },
+        {
+          id: "KT-406",
+          table: "Table 09",
+          status: "prep",
+          readyAgo: "Est. 6 min",
+          note: "Extra cabbage",
+          items: [
+            { qty: 2, name: "Sesame Miso Tofu Katsu" },
+            { qty: 1, name: "Shokupan Katsu Sando" }
+          ]
+        },
+        {
+          id: "KT-401",
+          table: "Table 01",
+          status: "delivered",
+          readyAgo: "Delivered 8m ago",
+          note: "",
+          items: [
+            { qty: 2, name: "Shokupan Katsu Sando" },
+            { qty: 2, name: "Iced Matcha Yuzu Spritz" }
+          ]
+        }
+      ];
+
+      let activeTab = "ready";
+
+      function renderTasks() {
+        const readyList = TASKS.filter((t) => t.status === "ready");
+        const prepList = TASKS.filter((t) => t.status === "prep");
+        const delList = TASKS.filter((t) => t.status === "delivered");
+
+        document.getElementById("tab-count-ready").textContent = `(${readyList.length})`;
+        document.getElementById("tab-count-prep").textContent = `(${prepList.length})`;
+        document.getElementById("tab-count-delivered").textContent = `(${delList.length})`;
+
+        const alertBanner = document.getElementById("ready-alert-banner");
+        if (readyList.length > 0) {
+          alertBanner.classList.remove("hidden");
+          document.getElementById("ready-banner-title").textContent = `${readyList.length} ${readyList.length === 1 ? "order" : "orders"} ready at pass`;
+        } else {
+          alertBanner.classList.add("hidden");
+        }
+
+        const headingMap = {
+          ready: "Ready for Pickup",
+          prep: "Preparing in Kitchen",
+          delivered: "Delivered to Table"
+        };
+        const currentList = activeTab === "ready" ? readyList : activeTab === "prep" ? prepList : delList;
+
+        document.getElementById("orders-section-heading").textContent = headingMap[activeTab];
+        document.getElementById("section-count").textContent = `${currentList.length} ${currentList.length === 1 ? "table" : "tables"}`;
+
+        const container = document.getElementById("waiter-orders-list");
+        if (currentList.length === 0) {
+          container.innerHTML = `
+            <div class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-lg text-center flex flex-col items-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-headline-lg-mobile text-light-on-surface-variant" aria-hidden="true">task_alt</span>
+              <p class="font-body text-title-md text-light-on-surface" data-design-text-token="title-md">All caught up</p>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">No tables in this queue right now.</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = currentList.map((task) => {
+          const itemsHtml = task.items.map((it) => `
+            <li class="flex items-baseline gap-gutter-sm py-gutter-xs border-b border-light-outline-variant last:border-b-0">
+              <span class="font-mono text-mono-md text-light-primary tabular-nums shrink-0" data-design-text-token="mono-md">${it.qty}×</span>
+              <span class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">${it.name}</span>
+            </li>
+          `).join("");
+
+          const noteHtml = task.note ? `
+            <div class="rounded bg-light-surface-container-low border border-light-outline-variant px-gutter-sm py-gutter-xs flex items-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-body-md text-warning shrink-0" aria-hidden="true">edit_note</span>
+              <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">${task.note}</span>
+            </div>
+          ` : "";
+
+          let badgeClass = "bg-success text-on-success";
+          if (task.status === "prep") badgeClass = "bg-light-surface-container text-light-on-surface border border-light-outline-variant";
+          if (task.status === "delivered") badgeClass = "bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant";
+
+          let actionHtml = "";
+          if (task.status === "ready") {
+            actionHtml = `
+              <!-- COMPONENT: button-primary -->
+              <button
+                type="button"
+                data-deliver="${task.id}"
+                data-component-id="button-primary"
+                data-component-type="button"
+                data-component-variant="primary"
+                class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-3 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container active:scale-95 transition-colors duration-state-change"
+              >
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">room_service</span>
+                <span class="font-body text-label-lg" data-design-text-token="label-lg">Delivered</span>
+              </button>
+            `;
+          } else if (task.status === "prep") {
+            actionHtml = `
+              <div class="rounded bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-gutter-sm flex items-center justify-center gap-gutter-xs text-light-on-surface-variant">
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">skillet</span>
+                <span class="font-body text-body-sm" data-design-text-token="body-sm">Kitchen is preparing this order</span>
+              </div>
+            `;
+          } else {
+            actionHtml = `
+              <div class="rounded bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-gutter-sm flex items-center justify-center gap-gutter-xs text-success">
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">verified</span>
+                <span class="font-body text-label-lg" data-design-text-token="label-lg">Served at ${task.table}</span>
+              </div>
+            `;
+          }
+
+          return `
+            <article
+              data-component-id="card-action"
+              data-component-type="card"
+              data-component-variant="action"
+              class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md shadow-sm flex flex-col gap-gutter-sm"
+            >
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="px-gutter-sm py-gutter-xs rounded bg-light-surface-container text-light-on-surface font-mono text-title-md tabular-nums" data-design-text-token="title-md">${task.table}</span>
+                  <span class="font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">#${task.id}</span>
+                </div>
+                <span class="px-gutter-sm py-gutter-xs rounded-full ${badgeClass} font-body text-body-sm whitespace-nowrap" data-design-text-token="body-sm">${task.readyAgo}</span>
+              </header>
+
+              <ul class="flex flex-col">
+                ${itemsHtml}
+              </ul>
+
+              ${noteHtml}
+
+              <footer class="pt-gutter-xs">
+                ${actionHtml}
+              </footer>
+            </article>
+          `;
+        }).join("");
+      }
+
+      document.addEventListener("click", (e) => {
+        const tabBtn = e.target.closest(".waiter-tab");
+        if (tabBtn) {
+          activeTab = tabBtn.getAttribute("data-tab");
+          document.querySelectorAll(".waiter-tab").forEach((b) => {
+            const isSel = b === tabBtn;
+            b.setAttribute("aria-pressed", isSel ? "true" : "false");
+            b.className = isSel
+              ? "waiter-tab inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-primary text-light-on-primary transition-colors duration-state-change shrink-0"
+              : "waiter-tab inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change shrink-0";
+          });
+          renderTasks();
+          return;
+        }
+
+        const delBtn = e.target.closest("[data-deliver]");
+        if (delBtn) {
+          const id = delBtn.getAttribute("data-deliver");
+          const task = TASKS.find((t) => t.id === id);
+          if (task) {
+            task.status = "delivered";
+            task.readyAgo = "Delivered just now";
+            renderTasks();
+          }
+        }
+      });
+
+      renderTasks();
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,8 @@
+{
+  "name": "Katsu — Table QR Ordering & Kitchen Ops",
+  "description": "Table QR ordering, Razorpay checkout, kitchen display, waiter queue, and manager operations for Katsu Japanese Cutlet & Curry.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

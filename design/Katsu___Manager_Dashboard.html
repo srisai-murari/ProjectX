@@ -1,0 +1,321 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Katsu — Manager Dashboard</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="b0a6c0cbbc0baaad===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#1E7A46',
+        'on-success': '#FFFFFF',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'light-primary': '#96180C',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#B83222',
+        'light-on-primary-container': '#FFD8D2',
+        'light-secondary': '#94483C',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FD9C8C',
+        'light-on-secondary-container': '#773127',
+        'light-tertiary': '#005079',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#00699D',
+        'light-on-tertiary-container': '#C7E4FF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFF8F6',
+        'light-on-background': '#261816',
+        'light-surface': '#FFF8F6',
+        'light-surface-dim': '#EED4D0',
+        'light-surface-bright': '#FFF8F6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FFF0EE',
+        'light-surface-container': '#FFE9E5',
+        'light-surface-container-high': '#FDE2DE',
+        'light-surface-container-highest': '#F7DDD8',
+        'light-on-surface': '#261816',
+        'light-surface-variant': '#FFDAD4',
+        'light-on-surface-variant': '#59413D',
+        'light-outline': '#8D706B',
+        'light-outline-variant': '#E1BFB9',
+        'light-inverse-surface': '#3C2D2A',
+        'light-inverse-on-surface': '#FFEDEA',
+        'light-inverse-primary': '#FFB4A8',
+        'dark-primary': '#FFB4A8',
+        'dark-on-primary': '#680200',
+        'dark-primary-container': '#B83222',
+        'dark-on-primary-container': '#FFD8D2',
+        'dark-secondary': '#FFB4A8',
+        'dark-on-secondary': '#591B13',
+        'dark-secondary-container': '#773127',
+        'dark-on-secondary-container': '#FC9B8C',
+        'dark-tertiary': '#90CDFF',
+        'dark-on-tertiary': '#003350',
+        'dark-tertiary-container': '#00699D',
+        'dark-on-tertiary-container': '#C7E4FF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#1D100E',
+        'dark-on-background': '#F7DDD8',
+        'dark-surface': '#1D100E',
+        'dark-surface-dim': '#1D100E',
+        'dark-surface-bright': '#463533',
+        'dark-surface-container-lowest': '#170B09',
+        'dark-surface-container-low': '#261816',
+        'dark-surface-container': '#2A1C1A',
+        'dark-surface-container-high': '#352624',
+        'dark-surface-container-highest': '#41312E',
+        'dark-on-surface': '#F7DDD8',
+        'dark-surface-variant': '#59413D',
+        'dark-on-surface-variant': '#E1BFB9',
+        'dark-outline': '#A98A84',
+        'dark-outline-variant': '#59413D',
+        'dark-inverse-surface': '#F7DDD8',
+        'dark-inverse-on-surface': '#3C2D2A',
+        'dark-inverse-primary': '#B12D1D',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;family=Instrument+Sans:wght@400;500;600&amp;family=Red+Hat+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-screen w-full max-w-md mx-auto bg-light-surface flex flex-col">
+
+    <!-- Sticky Manager Header -->
+    <header class="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm min-w-0">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrASZlem0MtHBfhOEdhKoyFNCsjCOLu67QaABXGB7riw0svqcL-iXgbB6BS26WoxdIZwk5p8FM9SXEMH6bYnAb58_ZPZr-uDt4-IG5YFBKAuKdd9mEjhXQuB9ak1Z5tvBd1CDjii2R_fp-ZvifTaBAcF_MS-mY2On4yjBYqQ3iMJ9TY7_g1M_52cyNsEqgNiQIyYaiPd9f2bRHe4PgP6RXBIbZYXCzd_ahyjL2XidRkbYVL4osLPT4YlTA8" alt="Katsu logo" class="w-9 h-9 rounded object-cover border border-light-outline-variant shrink-0" data-stitch-original-src="88d62812716d2bbf===../../images/katsu_funky_logo.jpg">
+        <div class="min-w-0">
+          <h1 class="font-headline text-headline-lg-mobile text-light-on-surface leading-none" data-design-text-token="headline-lg-mobile">Manager</h1>
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Ananya Verma · Floor Lead</p>
+        </div>
+      </div>
+
+      <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-on-surface border border-light-outline-variant shrink-0">
+        <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+        <span class="font-body text-body-sm whitespace-nowrap" data-design-text-token="body-sm">Live Shift</span>
+      </div>
+    </header>
+
+    <!-- Manager Main Content -->
+    <main class="flex-1 px-page-margin pt-gutter-md pb-gutter-xl flex flex-col gap-gutter-lg">
+
+      <!-- KPI Summary Row -->
+      <section aria-label="Daily overview" class="grid grid-cols-2 gap-gutter-sm items-stretch">
+        <div class="h-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-xs">
+          <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Total Daily Sales</span>
+          <span class="font-mono text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">₹28,450</span>
+          <span class="font-body text-body-sm text-success tabular-nums" data-design-text-token="body-sm">42 paid orders</span>
+        </div>
+
+        <div class="h-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-xs">
+          <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Active Tables</span>
+          <span class="font-mono text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">6 / 12</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">2 ready to serve</span>
+        </div>
+      </section>
+
+      <!-- Active Tables Grid -->
+      <section aria-labelledby="active-tables-heading" class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <h2 id="active-tables-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Active Tables</h2>
+          <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Live floor status</span>
+        </div>
+
+        <div id="manager-tables-list" class="grid grid-cols-2 gap-gutter-sm items-stretch">
+          <!-- Rendered by inline script -->
+        </div>
+      </section>
+
+      <!-- Dish Stock Toggles -->
+      <section aria-labelledby="stock-heading" class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <h2 id="stock-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Menu Availability</h2>
+          <span id="out-of-stock-count" class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">1 out of stock</span>
+        </div>
+
+        <div id="manager-stock-list" class="flex flex-col gap-gutter-sm">
+          <!-- Rendered by inline script -->
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      const ACTIVE_TABLES = [
+        { table: "Table 07", ticket: "#KT-407", status: "Ready", statusTone: "ready", bill: "₹840" },
+        { table: "Table 02", ticket: "#KT-403", status: "Ready", statusTone: "ready", bill: "₹710" },
+        { table: "Table 05", ticket: "#KT-405", status: "Preparing", statusTone: "prep", bill: "₹780" },
+        { table: "Table 09", ticket: "#KT-406", status: "Preparing", statusTone: "prep", bill: "₹1,120" },
+        { table: "Table 01", ticket: "#KT-401", status: "Served", statusTone: "served", bill: "₹940" },
+        { table: "Table 04", ticket: "#KT-399", status: "Served", statusTone: "served", bill: "₹620" }
+      ];
+
+      const MENU_STOCK = [
+        { id: "rosu", name: "Signature Rosu Katsu", category: "Mains", price: "₹520", inStock: true },
+        { id: "curry", name: "Golden Katsu Curry Bowl", category: "Mains", price: "₹490", inStock: true },
+        { id: "tofu", name: "Sesame Miso Tofu Katsu", category: "Veg Mains", price: "₹420", inStock: false },
+        { id: "sando", name: "Shokupan Katsu Sando", category: "Handhelds", price: "₹360", inStock: true },
+        { id: "gyoza", name: "Crispy Pork & Chive Gyoza", category: "Sides", price: "₹260", inStock: true },
+        { id: "matcha", name: "Iced Matcha Yuzu Spritz", category: "Drinks", price: "₹220", inStock: true }
+      ];
+
+      function renderManager() {
+        const tablesContainer = document.getElementById("manager-tables-list");
+        tablesContainer.innerHTML = ACTIVE_TABLES.map((tbl) => {
+          let pillClass = "bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant";
+          if (tbl.statusTone === "ready") pillClass = "bg-success text-on-success";
+          if (tbl.statusTone === "prep") pillClass = "bg-light-surface-container text-light-on-surface border border-light-outline-variant";
+
+          return `
+            <article class="h-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <span class="font-mono text-mono-md text-light-on-surface tabular-nums whitespace-nowrap" data-design-text-token="mono-md">${tbl.table}</span>
+                <span class="px-gutter-sm py-0.5 rounded-full ${pillClass} font-body text-label-sm whitespace-nowrap" data-design-text-token="label-sm">${tbl.status}</span>
+              </div>
+              <div class="flex items-center justify-between gap-gutter-xs pt-gutter-xs border-t border-light-outline-variant">
+                <span class="font-mono text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">${tbl.ticket}</span>
+                <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">${tbl.bill}</span>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        const outCount = MENU_STOCK.filter((d) => !d.inStock).length;
+        document.getElementById("out-of-stock-count").textContent = `${outCount} out of stock`;
+
+        const stockContainer = document.getElementById("manager-stock-list");
+        stockContainer.innerHTML = MENU_STOCK.map((dish) => {
+          const toggleBg = dish.inStock ? "bg-success" : "bg-light-surface-container-highest border border-light-outline";
+          const knobPos = dish.inStock ? "translate-x-5 bg-on-success" : "translate-x-0.5 bg-light-on-surface-variant";
+          const statusLabel = dish.inStock ? "In Stock" : "Out of Stock";
+          const statusColor = dish.inStock ? "text-success" : "text-light-primary";
+
+          return `
+            <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex items-center justify-between gap-gutter-sm">
+              <div class="min-w-0 flex flex-col gap-0.5">
+                <p class="font-body text-title-md text-light-on-surface ${dish.inStock ? "" : "line-through opacity-75"}" data-design-text-token="title-md">${dish.name}</p>
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">${dish.category} · ${dish.price}</span>
+                  <span class="font-body text-label-sm ${statusColor}" data-design-text-token="label-sm">${statusLabel}</span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked="${dish.inStock ? "true" : "false"}"
+                aria-label="Toggle stock for ${dish.name}"
+                data-stock-toggle="${dish.id}"
+                class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full ${toggleBg} transition-colors duration-state-change"
+              >
+                <span class="inline-block h-5 w-5 rounded-full ${knobPos} transition-transform duration-state-change"></span>
+              </button>
+            </div>
+          `;
+        }).join("");
+      }
+
+      document.addEventListener("click", (e) => {
+        const stockBtn = e.target.closest("[data-stock-toggle]");
+        if (stockBtn) {
+          const dishId = stockBtn.getAttribute("data-stock-toggle");
+          const dish = MENU_STOCK.find((d) => d.id === dishId);
+          if (dish) {
+            dish.inStock = !dish.inStock;
+            renderManager();
+          }
+        }
+      });
+
+      renderManager();
+    })();
+  </script>
+
+
+</body></html>
