@@ -30,6 +30,7 @@ export const ExploreScreen: React.FC = () => {
     cartCount,
     cartTotal,
     activeTableOrder,
+    hasActiveTableSession,
     isTableOrderPending,
   } = useKatsuStore();
   const navigate = useNavigate();
@@ -244,14 +245,15 @@ export const ExploreScreen: React.FC = () => {
           <div className="rounded-lg bg-light-surface-container-low border border-light-primary px-4 py-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="material-symbols-outlined text-lg text-light-primary shrink-0" aria-hidden="true">
-                skillet
+                bolt
               </span>
               <div className="min-w-0">
                 <p className="font-body text-sm font-semibold text-light-on-surface">
                   {state.activeTable} has an active order (#{activeTableOrder.id})
                 </p>
                 <p className="font-body text-xs text-light-on-surface-variant">
-                  New orders unlock once {activeTableOrder.waiter} marks your current meal delivered.
+                  Forgot a drink or starter? Add items below and pay — they fire right away as an
+                  Express Add-On.
                 </p>
               </div>
             </div>
@@ -447,11 +449,12 @@ export const ExploreScreen: React.FC = () => {
       </main>
 
       {/* Sticky Bottom Cart Bar */}
-      {!isViewOnly && tableParam && !isTableOrderPending && cartCount > 0 && (
+      {!isViewOnly && tableParam && cartCount > 0 && (
         <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 px-4 pb-4 pt-2 bg-gradient-to-t from-light-surface via-light-surface to-transparent pointer-events-none">
           <div className="pointer-events-auto rounded-md bg-light-inverse-surface text-light-inverse-on-surface p-2 pl-4 shadow-lg flex items-center justify-between gap-2">
             <div className="flex flex-col">
               <span className="font-body text-xs text-light-inverse-on-surface opacity-90 tabular-nums">
+                {hasActiveTableSession ? 'Add-On · ' : ''}
                 {cartCount} {cartCount === 1 ? 'item' : 'items'} · {state.activeTable}
               </span>
               <span className="font-mono text-base font-semibold text-light-inverse-on-surface tabular-nums">
@@ -465,7 +468,7 @@ export const ExploreScreen: React.FC = () => {
               className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-100 cursor-pointer"
             >
               <span className="font-body text-sm font-semibold whitespace-nowrap">
-                Proceed to Pay
+                {hasActiveTableSession ? 'Pay Add-On' : 'Proceed to Pay'}
               </span>
               <span className="material-symbols-outlined text-base" aria-hidden="true">
                 arrow_forward

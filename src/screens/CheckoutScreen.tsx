@@ -122,6 +122,8 @@ export const CheckoutScreen: React.FC = () => {
     cartSgst,
     cartTotal,
     activeTableOrder,
+    activeTableOrders,
+    hasActiveTableSession,
     isTableOrderPending,
   } = useKatsuStore();
 
@@ -158,19 +160,64 @@ export const CheckoutScreen: React.FC = () => {
       );
   }, [state.cart, state.menuItems]);
 
-  // Show live tracker whenever this table has an active undelivered order OR just completed payment
+  // Show live tracker after payment/COD completes OR when cart is empty during an active table session.
+  // If cart has items (including Express Add-Ons while an earlier order is cooking), show checkout so the guest can pay!
   const liveOrderToShow = useMemo(() => {
-    if (isTableOrderPending && activeTableOrder) {
-      return activeTableOrder;
-    }
     if (confirmedOrderId) {
+      const liveMatch = activeTableOrders.find((o) => o.id === confirmedOrderId);
+      if (liveMatch) return liveMatch;
       if (activeTableOrder && activeTableOrder.id === confirmedOrderId) {
         return activeTableOrder;
       }
       return fallbackOrder;
     }
+    if (activeItems.length === 0 && (isTableOrderPending || hasActiveTableSession) && activeTableOrder) {
+      return activeTableOrder;
+    }
     return null;
-  }, [isTableOrderPending, activeTableOrder, confirmedOrderId, fallbackOrder]);
+  }, [
+    activeItems.length,
+    activeTableOrder,
+    activeTableOrders,
+    confirmedOrderId,
+    fallbackOrder,
+    hasActiveTableSession,
+    isTableOrderPending,
+  ]);
+
+  // Include ALL orders passed to the kitchen for this table's current seating (main order + all add-ons)
+  const liveOrdersToShow = useMemo(() => {
+    if (!liveOrderToShow) return [];
+    const byId = new Map<string, KitchenOrder>();
+    activeTableOrders.forEach((o) => byId.set(o.id, o));
+    if (!byId.has(liveOrderToShow.id)) {
+      byId.set(liveOrderToShow.id, liveOrderToShow);
+    }
+    return Array.from(byId.values()).sort((a, b) => {
+      if (confirmedOrderId) {
+        if (a.id === confirmedOrderId && b.id !== confirmedOrderId) return -1;
+        if (b.id === confirmedOrderId && a.id !== confirmedOrderId) return 1;
+      }
+      const aDelivered = a.status === 'delivered' ? 1 : 0;
+      const bDelivered = b.status === 'delivered' ? 1 : 0;
+      if (aDelivered !== bDelivered) return aDelivered - bDelivered;
+      return b.createdAt - a.createdAt;
+    });
+  }, [activeTableOrders, confirmedOrderId, liveOrderToShow]);
+
+  const combinedLiveTotal = useMemo(
+    () => liveOrdersToShow.reduce((sum, o) => sum + o.total, 0),
+    [liveOrdersToShow]
+  );
+
+  const combinedPendingCodTotal = useMemo(
+    () =>
+      liveOrdersToShow.reduce(
+        (sum, o) => (o.paymentStatus === 'pending' ? sum + o.total : sum),
+        0
+      ),
+    [liveOrdersToShow]
+  );
 
   const cardDigits = cardNumber.replace(/\D/g, '');
   const cardNetwork = detectCardNetwork(cardDigits);
@@ -197,18 +244,36 @@ export const CheckoutScreen: React.FC = () => {
   };
 
   const methodSummaryLabel =
-    method === 'upi-apps'
-      ? `${upiApp} UPI`
-      : method === 'upi-id'
-        ? 'UPI ID'
-        : cardNetwork
-          ? `${cardNetwork} Card`
-          : 'Card';
+    method === 'cod'
+      ? 'Cash on Delivery'
+      : method === 'upi-apps'
+        ? `${upiApp} UPI`
+        : method === 'upi-id'
+          ? 'UPI ID'
+          : cardNetwork
+            ? `${cardNetwork} Card`
+            : 'Card';
 
   const handlePay = async () => {
     if (!hasTableAssigned || !state.activeTable || isActiveTableUnavailable) return;
     if (cartTotal <= 0 || submittingOrder || processingStage) return;
     setPaymentError(null);
+
+    if (method === 'cod') {
+      const payLabel = 'Cash on Delivery (Pending)';
+      setProcessingStage('Confirming Cash on Delivery...');
+      await new Promise((resolve) => setTimeout(resolve, 450));
+      setProcessingStage(`Sending COD order for ${state.activeTable} to kitchen...`);
+
+      const created = await placeOrder(payLabel, 'pending');
+      setProcessingStage(null);
+
+      if (created) {
+        setFallbackOrder(created);
+        setConfirmedOrderId(created.id);
+      }
+      return;
+    }
 
     if (method === 'upi-id') {
       if (!isVpaFormatValid(upiId)) {
@@ -250,7 +315,7 @@ export const CheckoutScreen: React.FC = () => {
     await new Promise((resolve) => setTimeout(resolve, 650));
     setProcessingStage(`Sending order for ${state.activeTable} to kitchen...`);
 
-    const created = await placeOrder(payLabel);
+    const created = await placeOrder(payLabel, 'paid');
     setProcessingStage(null);
 
     if (created) {
@@ -352,7 +417,7 @@ export const CheckoutScreen: React.FC = () => {
           <div className="w-full max-w-sm rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-6 shadow-xl flex flex-col items-center text-center gap-3">
             <div className="w-12 h-12 rounded-full bg-light-surface-container border-2 border-light-primary border-t-transparent animate-spin" />
             <h2 className="font-headline text-lg font-bold text-light-on-surface">
-              Processing Payment
+              {method === 'cod' ? 'Placing COD Order' : 'Processing Payment'}
             </h2>
             <p className="font-body text-sm text-light-on-surface-variant">{processingStage}</p>
             <span className="font-mono text-sm font-semibold text-light-primary tabular-nums">
@@ -365,6 +430,27 @@ export const CheckoutScreen: React.FC = () => {
       {!liveOrderToShow ? (
         <>
           <main className="flex-1 px-4 md:px-6 pt-4 pb-32 flex flex-col gap-6">
+            {hasActiveTableSession && activeTableOrder && (
+              <div className="rounded-lg bg-amber-50/80 border border-amber-300 px-4 py-3 flex items-start gap-3">
+                <span
+                  className="material-symbols-outlined text-lg text-amber-800 shrink-0 mt-0.5"
+                  aria-hidden="true"
+                >
+                  bolt
+                </span>
+                <div className="min-w-0">
+                  <p className="font-body text-sm font-semibold text-amber-950">
+                    Express Add-On for {state.activeTable}
+                  </p>
+                  <p className="font-body text-xs text-amber-900 mt-0.5 text-pretty">
+                    Linked to your current seating (#{activeTableOrder.id}). Once confirmed, these
+                    items go straight to the kitchen as a priority add-on so fast items arrive right
+                    away.
+                  </p>
+                </div>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               {/* Left Column: Itemized Order List + Cooking Instructions */}
               <section
@@ -537,17 +623,22 @@ export const CheckoutScreen: React.FC = () => {
                       id="payment-heading"
                       className="font-headline text-xl font-semibold text-light-on-surface"
                     >
-                      Pay Online
+                      Payment Method
                     </h2>
                     <span className="font-body text-xs text-light-on-surface-variant">
-                      Instant payment — no account or sign-in needed
+                      Pay online now or choose Cash on Delivery at your table
                     </span>
                   </div>
                   <span className="inline-flex items-center gap-1 font-body text-xs font-medium text-light-on-surface-variant shrink-0">
-                    <span className="material-symbols-outlined text-sm text-success" aria-hidden="true">
-                      verified_user
+                    <span
+                      className={`material-symbols-outlined text-sm ${
+                        method === 'cod' ? 'text-amber-700' : 'text-success'
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {method === 'cod' ? 'payments' : 'verified_user'}
                     </span>
-                    Razorpay Secure
+                    {method === 'cod' ? 'Pay at Table' : 'Razorpay Secure'}
                   </span>
                 </div>
 
@@ -925,9 +1016,84 @@ export const CheckoutScreen: React.FC = () => {
                       </div>
                     )}
                   </div>
+
+                  {/* Option 4: Cash on Delivery (Pay at Table) */}
+                  <div
+                    className={`rounded-md bg-light-surface-container-lowest p-4 flex flex-col gap-3 transition-colors ${
+                      method === 'cod'
+                        ? 'border-2 border-light-primary'
+                        : 'border border-light-outline-variant'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMethod('cod');
+                        setPaymentError(null);
+                      }}
+                      className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={`material-symbols-outlined text-lg ${
+                            method === 'cod'
+                              ? 'text-light-primary'
+                              : 'text-light-on-surface-variant'
+                          }`}
+                          aria-hidden="true"
+                        >
+                          payments
+                        </span>
+                        <div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-body text-base font-semibold text-light-on-surface">
+                              Cash on Delivery (COD)
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 font-body text-[10px] font-bold uppercase tracking-wide text-amber-900">
+                              Pay at Table
+                            </span>
+                          </div>
+                          <div className="font-body text-xs text-light-on-surface-variant">
+                            Pay cash directly to your waiter when food arrives or after dining
+                          </div>
+                        </div>
+                      </div>
+                      <span
+                        className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                          method === 'cod'
+                            ? 'border-light-primary'
+                            : 'border-light-outline-variant'
+                        }`}
+                        aria-hidden="true"
+                      >
+                        {method === 'cod' && (
+                          <span className="w-2.5 h-2.5 rounded-full bg-light-primary" />
+                        )}
+                      </span>
+                    </button>
+
+                    {method === 'cod' && (
+                      <div className="rounded bg-amber-50/80 border border-amber-300 px-3 py-2.5 flex items-start gap-2">
+                        <span
+                          className="material-symbols-outlined text-base text-amber-800 shrink-0 mt-0.5"
+                          aria-hidden="true"
+                        >
+                          info
+                        </span>
+                        <p className="font-body text-xs text-amber-950 text-pretty leading-relaxed">
+                          Kitchen starts preparing right away. Your waiter and manager will receive
+                          a <strong>Payment Pending</strong> alert to collect{' '}
+                          <strong className="font-mono tabular-nums">
+                            ₹{cartTotal.toLocaleString('en-IN')}
+                          </strong>{' '}
+                          in cash at <strong>{state.activeTable}</strong>.
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
-                {/* Desktop Inline Pay CTA */}
+                {/* Desktop Inline Pay / Place COD Order CTA */}
                 <div className="hidden lg:block pt-2">
                   <button
                     type="button"
@@ -940,12 +1106,16 @@ export const CheckoutScreen: React.FC = () => {
                     }`}
                   >
                     <span className="material-symbols-outlined text-base" aria-hidden="true">
-                      lock
+                      {method === 'cod' ? 'payments' : 'lock'}
                     </span>
                     <span className="font-body text-sm font-semibold tabular-nums">
                       {cartTotal > 0
-                        ? `Pay Now · ₹${cartTotal.toLocaleString('en-IN')} via ${methodSummaryLabel}`
-                        : 'Add items to pay'}
+                        ? method === 'cod'
+                          ? `Place COD Order · ₹${cartTotal.toLocaleString('en-IN')} (Pay at Table)`
+                          : `Pay Now · ₹${cartTotal.toLocaleString('en-IN')} via ${methodSummaryLabel}`
+                        : method === 'cod'
+                          ? 'Add items to order'
+                          : 'Add items to pay'}
                     </span>
                   </button>
                 </div>
@@ -966,53 +1136,108 @@ export const CheckoutScreen: React.FC = () => {
               }`}
             >
               <span className="material-symbols-outlined text-base" aria-hidden="true">
-                lock
+                {method === 'cod' ? 'payments' : 'lock'}
               </span>
               <span className="font-body text-sm font-semibold tabular-nums">
                 {cartTotal > 0
-                  ? `Pay Now · ₹${cartTotal.toLocaleString('en-IN')} (${methodSummaryLabel})`
-                  : 'Add items to pay'}
+                  ? method === 'cod'
+                    ? `Place COD Order · ₹${cartTotal.toLocaleString('en-IN')} (COD)`
+                    : `Pay Now · ₹${cartTotal.toLocaleString('en-IN')} (${methodSummaryLabel})`
+                  : method === 'cod'
+                    ? 'Add items to order'
+                    : 'Add items to pay'}
               </span>
             </button>
           </div>
         </>
       ) : (
         <main className="flex-1 max-w-2xl mx-auto w-full px-4 md:px-6 py-8 flex flex-col gap-6">
-          <div className="rounded-lg bg-light-surface-container-low border border-light-outline-variant p-4 flex items-center gap-3">
-            <div className="w-11 h-11 rounded-full bg-success text-on-success flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-2xl" aria-hidden="true">
-                check_circle
-              </span>
-            </div>
-            <div className="min-w-0">
-              <h2 className="font-headline text-xl font-bold text-light-on-surface">
-                {liveOrderToShow.status === 'delivered'
-                  ? 'Order Delivered'
-                  : 'Payment Confirmed'}
-              </h2>
-              <p className="font-body text-xs text-light-on-surface-variant">
-                Paid ₹{liveOrderToShow.total.toLocaleString('en-IN')} via{' '}
-                <span className="font-mono font-semibold text-light-on-surface">
-                  {liveOrderToShow.payLabel}
+          {liveOrderToShow.paymentStatus === 'pending' ? (
+            <div className="rounded-lg bg-amber-50/90 border border-amber-300 p-4 flex items-center gap-3">
+              <div className="w-11 h-11 rounded-full bg-amber-600 text-white flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-2xl" aria-hidden="true">
+                  payments
                 </span>
-                . This order is linked to {liveOrderToShow.table}&apos;s QR code and updates live.
-              </p>
+              </div>
+              <div className="min-w-0">
+                <h2 className="font-headline text-xl font-bold text-amber-950">
+                  {liveOrderToShow.status === 'delivered'
+                    ? 'Delivered · Payment Pending (COD)'
+                    : 'Order Placed · Payment Pending (COD)'}
+                </h2>
+                <p className="font-body text-xs text-amber-900">
+                  <span className="font-mono font-semibold tabular-nums">
+                    ₹{liveOrderToShow.total.toLocaleString('en-IN')}
+                  </span>{' '}
+                  due in cash at <strong>{liveOrderToShow.table}</strong>. Your waiter &amp; manager
+                  have been notified that payment is yet to be collected.
+                </p>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="rounded-lg bg-light-surface-container-low border border-light-outline-variant p-4 flex items-center gap-3">
+              <div className="w-11 h-11 rounded-full bg-success text-on-success flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-2xl" aria-hidden="true">
+                  check_circle
+                </span>
+              </div>
+              <div className="min-w-0">
+                <h2 className="font-headline text-xl font-bold text-light-on-surface">
+                  {liveOrderToShow.status === 'delivered'
+                    ? 'Order Delivered'
+                    : 'Payment Confirmed'}
+                </h2>
+                <p className="font-body text-xs text-light-on-surface-variant">
+                  Paid ₹{liveOrderToShow.total.toLocaleString('en-IN')} via{' '}
+                  <span className="font-mono font-semibold text-light-on-surface">
+                    {liveOrderToShow.payLabel}
+                  </span>
+                  {liveOrderToShow.paymentCollectedBy
+                    ? ` (collected by ${liveOrderToShow.paymentCollectedBy})`
+                    : ''}
+                  . All orders for {liveOrderToShow.table} are linked to this QR code and update
+                  live below.
+                </p>
+              </div>
+            </div>
+          )}
 
-          <LiveOrderTracker
-            order={liveOrderToShow}
-            showReceipt
-            onStartNewOrder={
-              liveOrderToShow.status === 'delivered'
-                ? () => {
-                    setConfirmedOrderId(null);
-                    setFallbackOrder(null);
-                    navigate(`/?table=${tableParam}`);
-                  }
-                : undefined
-            }
-          />
+          {liveOrdersToShow.length > 1 && (
+            <div className="rounded-md bg-light-surface-container-low border border-light-outline-variant px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <span className="font-body text-xs font-semibold text-light-on-surface">
+                All Kitchen Orders for {liveOrderToShow.table} ({liveOrdersToShow.length} tickets)
+              </span>
+              <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
+                <span className="font-semibold text-light-on-surface">
+                  Total ₹{combinedLiveTotal.toLocaleString('en-IN')}
+                </span>
+                {combinedPendingCodTotal > 0 && (
+                  <span className="px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-900 font-bold">
+                    ₹{combinedPendingCodTotal.toLocaleString('en-IN')} COD due
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-col gap-4">
+            {liveOrdersToShow.map((ord) => (
+              <LiveOrderTracker
+                key={ord.id}
+                order={ord}
+                showReceipt
+                onStartNewOrder={
+                  ord.status === 'delivered'
+                    ? () => {
+                        setConfirmedOrderId(null);
+                        setFallbackOrder(null);
+                        navigate(`/?table=${tableParam}`);
+                      }
+                    : undefined
+                }
+              />
+            ))}
+          </div>
 
           <div className="flex flex-col sm:flex-row gap-3">
             <button
@@ -1024,7 +1249,9 @@ export const CheckoutScreen: React.FC = () => {
               }}
               className="flex-1 py-3 px-4 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-100 font-body text-sm font-semibold cursor-pointer"
             >
-              {liveOrderToShow.status === 'delivered' ? 'Start New Order' : 'Back to Table View'}
+              {liveOrdersToShow.every((o) => o.status === 'delivered')
+                ? 'Order More Items'
+                : 'Back to Table View & Add-Ons'}
             </button>
           </div>
         </main>

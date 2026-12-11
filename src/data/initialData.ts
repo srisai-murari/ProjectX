@@ -17,6 +17,7 @@ export const DEFAULT_TABLES: RestaurantTable[] = Array.from({ length: 12 }, (_, 
     label: `Table ${num}`,
     status: 'active',
     assignedWaiter: '',
+    seated: false,
   };
 });
 

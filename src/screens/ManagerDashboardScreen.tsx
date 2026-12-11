@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { DISH_PHOTO_PRESETS } from '../data/initialData';
-import { useKatsuStore } from '../store/useKatsuStore';
+import { getTableOccupancy, useKatsuStore } from '../store/useKatsuStore';
 import { DishCategory, StaffRole } from '../types/katsu';
 import { KatsuLogo } from '../components/KatsuLogo';
 import { DishImage } from '../components/DishImage';
@@ -21,7 +21,11 @@ export const ManagerDashboardScreen: React.FC = () => {
     availableWaiters,
     removedDefaultDishCount,
     managerAuthed,
+    managerUsername,
+    managerAuthMode,
+    managerAuthBusy,
     loginManager,
+    setupManager,
     staffAccounts,
     createStaffAccount,
     resetStaffPassword,
@@ -37,15 +41,19 @@ export const ManagerDashboardScreen: React.FC = () => {
     removeTable,
     assignTableWaiter,
     toggleWaiterTable,
+    markTableSeated,
+    clearTableOccupancy,
     tableSessionsById,
     toggleDishStock,
+    markOrderPaid,
     seedSampleOrders,
     clearShiftOrders,
   } = useKatsuStore();
 
-  // Manager login state
+  // Manager login & first-run setup state
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
 
   // Add staff form state
@@ -107,14 +115,36 @@ export const ManagerDashboardScreen: React.FC = () => {
     text: string;
   } | null>(null);
   const [copiedTable, setCopiedTable] = useState<string | null>(null);
+  const [collectingOrderId, setCollectingOrderId] = useState<string | null>(null);
+  const [codFeedback, setCodFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
 
-  const handleManagerLogin = (e: React.FormEvent) => {
+  const handleManagerLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (loginManager(username, password)) {
-      setLoginError(null);
+    setLoginError(null);
+    const res = await loginManager(username, password);
+    if (res.ok) {
       setPassword('');
     } else {
-      setLoginError('Invalid manager username or password.');
+      setLoginError(res.error || 'Invalid manager username or password.');
+    }
+  };
+
+  const handleManagerSetup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError(null);
+    if (password !== confirmPassword) {
+      setLoginError('Passwords do not match.');
+      return;
+    }
+    const res = await setupManager(username, password);
+    if (res.ok) {
+      setPassword('');
+      setConfirmPassword('');
+    } else {
+      setLoginError(res.error || 'Could not save manager credentials.');
     }
   };
 
@@ -320,6 +350,31 @@ export const ManagerDashboardScreen: React.FC = () => {
     }
   };
 
+  const handleSeatTable = async (tableId: string, label: string) => {
+    setTableFeedback(null);
+    await markTableSeated(tableId);
+    setTableFeedback({
+      type: 'success',
+      text: `${label} marked Seated (locked on Reception selector).`,
+    });
+  };
+
+  const handleClearTable = async (tableId: string, label: string) => {
+    setTableFeedback(null);
+    const res = await clearTableOccupancy(tableId);
+    if (res.ok) {
+      setTableFeedback({
+        type: 'success',
+        text: `${label} cleared and reopened for new guests.`,
+      });
+    } else {
+      setTableFeedback({
+        type: 'error',
+        text: res.error || `Could not clear ${label}.`,
+      });
+    }
+  };
+
   const handleCopyTableQr = async (tblLabel: string, tblNumber: string) => {
     const url =
       typeof window !== 'undefined'
@@ -338,15 +393,60 @@ export const ManagerDashboardScreen: React.FC = () => {
     return state.orders.reduce((sum, o) => sum + o.total, 0);
   }, [state.orders]);
 
-  const totalPaidOrders = state.orders.length;
+  const pendingCodOrders = useMemo(() => {
+    return state.orders.filter((o) => o.paymentStatus === 'pending');
+  }, [state.orders]);
+
+  const pendingCodTotal = useMemo(() => {
+    return pendingCodOrders.reduce((sum, o) => sum + o.total, 0);
+  }, [pendingCodOrders]);
+
+  const collectedSales = Math.max(0, totalSales - pendingCodTotal);
+  const totalPaidOrders = state.orders.length - pendingCodOrders.length;
+
+  const unpaidTotalByTableId = useMemo(() => {
+    const map: Record<string, number> = {};
+    state.orders.forEach((o) => {
+      if (o.paymentStatus === 'pending') {
+        map[o.tableId] = (map[o.tableId] ?? 0) + o.total;
+      }
+    });
+    return map;
+  }, [state.orders]);
+
+  const handleConfirmCodPaid = async (orderId: string, tableLabel: string, amount: number) => {
+    setCodFeedback(null);
+    setCollectingOrderId(orderId);
+    const res = await markOrderPaid(orderId, managerUsername || 'Manager');
+    setCollectingOrderId(null);
+    if (res.ok) {
+      setCodFeedback({
+        type: 'success',
+        text: `Marked ₹${amount.toLocaleString('en-IN')} COD payment collected for ${tableLabel} (#${orderId}).`,
+      });
+    } else {
+      setCodFeedback({
+        type: 'error',
+        text: res.error || `Could not confirm COD payment for ${tableLabel}.`,
+      });
+    }
+  };
 
   const activeTables = useMemo(() => {
     const byTable = new Map<
       string,
-      { table: string; ticket: string; status: string; tone: string; bill: number }
+      {
+        table: string;
+        ticket: string;
+        status: string;
+        tone: string;
+        bill: number;
+        pendingCodAmount: number;
+      }
     >();
     state.orders.forEach((o) => {
-      if (!byTable.has(o.table)) {
+      const existing = byTable.get(o.table);
+      if (!existing) {
         const statusLabel =
           o.status === 'ready'
             ? 'Ready'
@@ -361,13 +461,29 @@ export const ManagerDashboardScreen: React.FC = () => {
           status: statusLabel,
           tone: o.status,
           bill: o.total,
+          pendingCodAmount: o.paymentStatus === 'pending' ? o.total : 0,
         });
+      } else if (o.paymentStatus === 'pending') {
+        existing.pendingCodAmount += o.total;
       }
     });
     return Array.from(byTable.values());
   }, [state.orders]);
 
-  const readyToServeCount = activeTables.filter((t) => t.tone === 'ready').length;
+  const tableOccupancyMap = useMemo(() => {
+    const map: Record<string, ReturnType<typeof getTableOccupancy>> = {};
+    tables.forEach((tbl) => {
+      map[tbl.id] = getTableOccupancy(tbl, tableSessionsById[tbl.id], state.orders);
+    });
+    return map;
+  }, [state.orders, tableSessionsById, tables]);
+
+  const occupiedTableCount = tables.filter((t) => {
+    const occ = tableOccupancyMap[t.id];
+    return occ !== 'open' && occ !== 'out_of_order';
+  }).length;
+  const diningTableCount = tables.filter((t) => tableOccupancyMap[t.id] === 'dining').length;
+  const readyToServeCount = tables.filter((t) => tableOccupancyMap[t.id] === 'ready').length;
   const outOfStockCount = state.menuItems.filter((d) => !d.inStock).length;
   const activeFloorTableCount = tables.filter((t) => t.status === 'active').length;
   const outOfOrderTableCount = tables.filter((t) => t.status === 'out_of_order').length;
@@ -378,6 +494,10 @@ export const ManagerDashboardScreen: React.FC = () => {
   const isCustomDishPhoto = dishImage.startsWith('data:image/');
 
   if (!managerAuthed) {
+    const isFirstRunSetup = managerAuthMode === 'unconfigured';
+    const isLockedProd = managerAuthMode === 'locked';
+    const isCheckingAuth = managerAuthMode === 'loading';
+
     return (
       <div className="min-h-[calc(100vh-3rem)] w-full bg-light-surface flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-sm rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-6 shadow-sm flex flex-col gap-5">
@@ -385,81 +505,221 @@ export const ManagerDashboardScreen: React.FC = () => {
             <KatsuLogo className="w-10 h-10" />
             <div>
               <h1 className="font-headline text-2xl font-bold text-light-on-surface leading-tight tracking-tight">
-                Manager Login
+                {isLockedProd
+                  ? 'Manager Access Locked'
+                  : isFirstRunSetup
+                    ? 'Set Up Manager Login'
+                    : 'Manager Login'}
               </h1>
               <p className="font-body text-xs text-light-on-surface-variant">
-                Restricted to restaurant management
+                {isLockedProd
+                  ? 'Public account setup is disabled on published sites'
+                  : isFirstRunSetup
+                    ? 'First-run preview setup · Credentials are never committed to Git'
+                    : 'Verified on the server · Restricted to restaurant management'}
               </p>
             </div>
           </div>
 
-          <form onSubmit={handleManagerLogin} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="manager-username"
-                className="font-body text-xs font-semibold text-light-on-surface"
-              >
-                Username
-              </label>
-              <input
-                id="manager-username"
-                type="text"
-                autoComplete="username"
-                required
-                value={username}
-                onChange={(e) => {
-                  setUsername(e.target.value);
-                  if (loginError) setLoginError(null);
-                }}
-                placeholder="Enter admin username"
-                className="w-full px-3 py-2.5 rounded bg-light-surface-container-low border border-light-outline-variant font-body text-sm text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:ring-2 focus:ring-light-primary focus:border-light-primary"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="manager-password"
-                className="font-body text-xs font-semibold text-light-on-surface"
-              >
-                Password
-              </label>
-              <input
-                id="manager-password"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (loginError) setLoginError(null);
-                }}
-                placeholder="Enter password"
-                className="w-full px-3 py-2.5 rounded bg-light-surface-container-low border border-light-outline-variant font-body text-sm text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:ring-2 focus:ring-light-primary focus:border-light-primary"
-              />
-            </div>
-
-            {loginError && (
-              <div
-                role="alert"
-                className="rounded bg-light-surface-container border border-light-primary px-3 py-2 flex items-center gap-2 text-light-primary"
-              >
-                <span className="material-symbols-outlined text-base shrink-0" aria-hidden="true">
-                  error
-                </span>
-                <span className="font-body text-xs font-medium">{loginError}</span>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-body text-sm font-semibold transition-colors cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-base" aria-hidden="true">
-                lock_open
+          {isCheckingAuth ? (
+            <div className="py-8 flex flex-col items-center justify-center gap-2 text-light-on-surface-variant">
+              <span className="material-symbols-outlined text-2xl animate-pulse" aria-hidden="true">
+                shield
               </span>
-              <span>Access Manager Dashboard</span>
-            </button>
-          </form>
+              <span className="font-body text-xs">Checking manager authentication...</span>
+            </div>
+          ) : isLockedProd ? (
+            <div className="rounded bg-light-surface-container-low border border-light-outline-variant p-4 flex flex-col gap-2.5">
+              <div className="flex items-center gap-2 text-light-primary">
+                <span className="material-symbols-outlined text-lg shrink-0" aria-hidden="true">
+                  lock
+                </span>
+                <span className="font-body text-sm font-semibold">
+                  Server Secrets Required
+                </span>
+              </div>
+              <p className="font-body text-xs text-light-on-surface-variant leading-relaxed">
+                To prevent customers from creating a manager account on the published site, public
+                setup is disabled here. Set{' '}
+                <code className="font-mono text-light-on-surface">MANAGER_USERNAME</code> and{' '}
+                <code className="font-mono text-light-on-surface">MANAGER_PASSWORD</code> in your
+                app&apos;s Secrets / environment variables and republish to unlock manager sign-in.
+              </p>
+            </div>
+          ) : isFirstRunSetup ? (
+            <form onSubmit={(e) => void handleManagerSetup(e)} className="flex flex-col gap-4">
+              <div className="rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2.5 font-body text-xs text-light-on-surface-variant leading-relaxed">
+                Choose your manager username and password below for this server session, or set{' '}
+                <code className="font-mono text-light-on-surface">MANAGER_USERNAME</code> and{' '}
+                <code className="font-mono text-light-on-surface">MANAGER_PASSWORD</code> in
+                Settings &rarr; Secrets for permanent deployments.
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="manager-setup-username"
+                  className="font-body text-xs font-semibold text-light-on-surface"
+                >
+                  Manager Username
+                </label>
+                <input
+                  id="manager-setup-username"
+                  type="text"
+                  autoComplete="username"
+                  required
+                  minLength={3}
+                  maxLength={64}
+                  value={username}
+                  onChange={(e) => {
+                    setUsername(e.target.value);
+                    if (loginError) setLoginError(null);
+                  }}
+                  placeholder="Choose manager username"
+                  className="w-full px-3 py-2.5 rounded bg-light-surface-container-low border border-light-outline-variant font-body text-sm text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:ring-2 focus:ring-light-primary focus:border-light-primary"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="manager-setup-password"
+                  className="font-body text-xs font-semibold text-light-on-surface"
+                >
+                  Manager Password
+                </label>
+                <input
+                  id="manager-setup-password"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  minLength={6}
+                  maxLength={128}
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (loginError) setLoginError(null);
+                  }}
+                  placeholder="At least 6 characters"
+                  className="w-full px-3 py-2.5 rounded bg-light-surface-container-low border border-light-outline-variant font-body text-sm text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:ring-2 focus:ring-light-primary focus:border-light-primary"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="manager-setup-confirm"
+                  className="font-body text-xs font-semibold text-light-on-surface"
+                >
+                  Confirm Password
+                </label>
+                <input
+                  id="manager-setup-confirm"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  minLength={6}
+                  maxLength={128}
+                  value={confirmPassword}
+                  onChange={(e) => {
+                    setConfirmPassword(e.target.value);
+                    if (loginError) setLoginError(null);
+                  }}
+                  placeholder="Re-enter password"
+                  className="w-full px-3 py-2.5 rounded bg-light-surface-container-low border border-light-outline-variant font-body text-sm text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:ring-2 focus:ring-light-primary focus:border-light-primary"
+                />
+              </div>
+
+              {loginError && (
+                <div
+                  role="alert"
+                  className="rounded bg-light-surface-container border border-light-primary px-3 py-2 flex items-center gap-2 text-light-primary"
+                >
+                  <span className="material-symbols-outlined text-base shrink-0" aria-hidden="true">
+                    error
+                  </span>
+                  <span className="font-body text-xs font-medium">{loginError}</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={managerAuthBusy}
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-body text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60"
+              >
+                <span className="material-symbols-outlined text-base" aria-hidden="true">
+                  verified_user
+                </span>
+                <span>{managerAuthBusy ? 'Saving...' : 'Save & Enter Dashboard'}</span>
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={(e) => void handleManagerLogin(e)} className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="manager-username"
+                  className="font-body text-xs font-semibold text-light-on-surface"
+                >
+                  Username
+                </label>
+                <input
+                  id="manager-username"
+                  type="text"
+                  autoComplete="username"
+                  required
+                  value={username}
+                  onChange={(e) => {
+                    setUsername(e.target.value);
+                    if (loginError) setLoginError(null);
+                  }}
+                  placeholder="Enter manager username"
+                  className="w-full px-3 py-2.5 rounded bg-light-surface-container-low border border-light-outline-variant font-body text-sm text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:ring-2 focus:ring-light-primary focus:border-light-primary"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="manager-password"
+                  className="font-body text-xs font-semibold text-light-on-surface"
+                >
+                  Password
+                </label>
+                <input
+                  id="manager-password"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (loginError) setLoginError(null);
+                  }}
+                  placeholder="Enter password"
+                  className="w-full px-3 py-2.5 rounded bg-light-surface-container-low border border-light-outline-variant font-body text-sm text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:ring-2 focus:ring-light-primary focus:border-light-primary"
+                />
+              </div>
+
+              {loginError && (
+                <div
+                  role="alert"
+                  className="rounded bg-light-surface-container border border-light-primary px-3 py-2 flex items-center gap-2 text-light-primary"
+                >
+                  <span className="material-symbols-outlined text-base shrink-0" aria-hidden="true">
+                    error
+                  </span>
+                  <span className="font-body text-xs font-medium">{loginError}</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={managerAuthBusy}
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-body text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60"
+              >
+                <span className="material-symbols-outlined text-base" aria-hidden="true">
+                  lock_open
+                </span>
+                <span>{managerAuthBusy ? 'Signing in...' : 'Access Manager Dashboard'}</span>
+              </button>
+            </form>
+          )}
         </div>
       </div>
     );
@@ -476,7 +736,7 @@ export const ManagerDashboardScreen: React.FC = () => {
               Manager
             </h1>
             <p className="font-body text-xs text-light-on-surface-variant">
-              Floor Operations · Staff, Menu &amp; Tables Control
+              {managerUsername ? `Signed in as ${managerUsername} · ` : ''}Floor Operations · Staff, Menu &amp; Tables Control
             </p>
           </div>
         </div>
@@ -517,20 +777,32 @@ export const ManagerDashboardScreen: React.FC = () => {
             <span className="font-mono text-2xl font-semibold text-light-on-surface tabular-nums">
               ₹{totalSales.toLocaleString('en-IN')}
             </span>
-            <span className="font-body text-xs text-success tabular-nums">
-              {totalPaidOrders} paid {totalPaidOrders === 1 ? 'order' : 'orders'}
-            </span>
+            {pendingCodOrders.length > 0 ? (
+              <div className="flex flex-col gap-0.5">
+                <span className="font-body text-xs text-success tabular-nums">
+                  ₹{collectedSales.toLocaleString('en-IN')} collected ({totalPaidOrders} paid)
+                </span>
+                <span className="font-body text-xs font-semibold text-amber-800 tabular-nums">
+                  ₹{pendingCodTotal.toLocaleString('en-IN')} COD pending ({pendingCodOrders.length}{' '}
+                  unpaid)
+                </span>
+              </div>
+            ) : (
+              <span className="font-body text-xs text-success tabular-nums">
+                {totalPaidOrders} paid {totalPaidOrders === 1 ? 'order' : 'orders'}
+              </span>
+            )}
           </div>
 
           <div className="h-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col justify-between gap-1">
             <span className="font-body text-xs text-light-on-surface-variant">
-              Active Tables
+              Occupied Tables
             </span>
             <span className="font-mono text-2xl font-semibold text-light-on-surface tabular-nums">
-              {activeTables.length} / {activeFloorTableCount}
+              {occupiedTableCount} / {activeFloorTableCount}
             </span>
             <span className="font-body text-xs text-light-on-surface-variant tabular-nums">
-              {readyToServeCount} ready · {outOfOrderTableCount} out of order
+              {readyToServeCount} ready · {diningTableCount} dining · {outOfOrderTableCount} out of order
             </span>
           </div>
 
@@ -549,6 +821,143 @@ export const ManagerDashboardScreen: React.FC = () => {
             </span>
           </div>
         </section>
+
+        {/* Pending COD Payments Acknowledgement Section */}
+        {(pendingCodOrders.length > 0 || codFeedback) && (
+          <section
+            aria-labelledby="manager-cod-heading"
+            className={`rounded-lg p-4 md:p-5 flex flex-col gap-3.5 ${
+              pendingCodOrders.length > 0
+                ? 'bg-amber-50/95 border-2 border-amber-400'
+                : 'bg-light-surface-container-lowest border border-light-outline-variant'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div
+                  className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
+                    pendingCodOrders.length > 0
+                      ? 'bg-amber-600 text-white'
+                      : 'bg-success text-on-success'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-lg" aria-hidden="true">
+                    {pendingCodOrders.length > 0 ? 'payments' : 'check_circle'}
+                  </span>
+                </div>
+                <div className="min-w-0">
+                  <h2
+                    id="manager-cod-heading"
+                    className={`font-headline text-xl font-bold leading-tight ${
+                      pendingCodOrders.length > 0 ? 'text-amber-950' : 'text-light-on-surface'
+                    }`}
+                  >
+                    {pendingCodOrders.length > 0
+                      ? `Pending COD Payments (${pendingCodOrders.length} Yet to Be Collected)`
+                      : 'All COD Payments Collected'}
+                  </h2>
+                  <p
+                    className={`font-body text-xs ${
+                      pendingCodOrders.length > 0 ? 'text-amber-900' : 'text-light-on-surface-variant'
+                    }`}
+                  >
+                    {pendingCodOrders.length > 0
+                      ? 'Customers chose Cash on Delivery. Waiters also see this pending payment alert — confirm below once cash is received.'
+                      : 'No unpaid Cash on Delivery balances remain on the floor.'}
+                  </p>
+                </div>
+              </div>
+
+              {pendingCodOrders.length > 0 && (
+                <span className="px-3 py-1 rounded bg-amber-200/80 border border-amber-400 font-mono text-sm font-bold text-amber-950 tabular-nums shrink-0">
+                  ₹{pendingCodTotal.toLocaleString('en-IN')} Unpaid
+                </span>
+              )}
+            </div>
+
+            {codFeedback && (
+              <div
+                role="status"
+                className={`rounded px-3 py-2 font-body text-xs font-medium border flex items-center justify-between gap-2 ${
+                  codFeedback.type === 'error'
+                    ? 'bg-light-surface-container border-light-primary text-light-primary'
+                    : 'bg-white border-emerald-300 text-emerald-900'
+                }`}
+              >
+                <span>{codFeedback.text}</span>
+                <button
+                  type="button"
+                  onClick={() => setCodFeedback(null)}
+                  className="text-xs font-semibold hover:underline cursor-pointer shrink-0"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
+
+            {pendingCodOrders.length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                {pendingCodOrders.map((order) => {
+                  const statusLabel =
+                    order.status === 'delivered'
+                      ? 'Delivered'
+                      : order.status === 'ready'
+                        ? 'Ready at Pass'
+                        : order.status === 'prep'
+                          ? 'Preparing'
+                          : 'Queued';
+                  const isBusy = collectingOrderId === order.id;
+
+                  return (
+                    <div
+                      key={order.id}
+                      className="rounded-md bg-white border border-amber-300 p-3 flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0 flex flex-col gap-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="px-2 py-0.5 rounded bg-light-surface-container font-mono text-xs font-bold text-light-on-surface tabular-nums">
+                            {order.table}
+                          </span>
+                          <span className="font-mono text-xs font-semibold text-light-on-surface-variant tabular-nums">
+                            #{order.id}
+                          </span>
+                          <span className="px-1.5 py-0.5 rounded bg-light-surface-container-low border border-light-outline-variant font-body text-[10px] font-semibold text-light-on-surface-variant">
+                            {statusLabel}
+                          </span>
+                          {order.isAddOn && (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 font-body text-[10px] font-bold text-amber-900">
+                              Add-On
+                            </span>
+                          )}
+                        </div>
+                        <p className="font-body text-xs text-light-on-surface-variant truncate">
+                          Waiter: <strong className="text-light-on-surface">{order.waiter}</strong> ·{' '}
+                          <span className="font-mono font-bold text-amber-900 tabular-nums">
+                            ₹{order.total.toLocaleString('en-IN')} due
+                          </span>
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() =>
+                          void handleConfirmCodPaid(order.id, order.table, order.total)
+                        }
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-amber-700 hover:bg-amber-800 text-white font-body text-xs font-semibold transition-colors cursor-pointer shrink-0 disabled:opacity-60"
+                      >
+                        <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                          check_circle
+                        </span>
+                        <span>{isBusy ? 'Saving...' : 'Confirm Cash Collected'}</span>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
 
         {/* Staff Credentials Management (Waiters & Kitchen) */}
         <section
@@ -950,7 +1359,11 @@ export const ManagerDashboardScreen: React.FC = () => {
                   return (
                     <article
                       key={tbl.table}
-                      className="h-full rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col justify-between gap-2"
+                      className={`h-full rounded-md border p-4 flex flex-col justify-between gap-2 ${
+                        tbl.pendingCodAmount > 0
+                          ? 'bg-amber-50/70 border-amber-400'
+                          : 'bg-light-surface-container-lowest border-light-outline-variant'
+                      }`}
                     >
                       <div className="flex items-center justify-between gap-1">
                         <span className="font-mono text-[13px] font-semibold text-light-on-surface tabular-nums whitespace-nowrap">
@@ -962,6 +1375,11 @@ export const ManagerDashboardScreen: React.FC = () => {
                           {tbl.status}
                         </span>
                       </div>
+                      {tbl.pendingCodAmount > 0 && (
+                        <span className="inline-flex items-center gap-1 self-start px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 font-mono text-[10px] font-bold text-amber-950 tabular-nums">
+                          COD Unpaid · ₹{tbl.pendingCodAmount.toLocaleString('en-IN')}
+                        </span>
+                      )}
                       <div className="flex items-center justify-between gap-1 pt-1.5 border-t border-light-outline-variant">
                         <span className="font-mono text-xs text-light-on-surface-variant tabular-nums">
                           {tbl.ticket}
@@ -1498,10 +1916,36 @@ export const ManagerDashboardScreen: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
             {tables.map((tbl) => {
-              const session = tableSessionsById[tbl.id];
-              const occupied = Boolean(session && session.status !== 'delivered');
-              const isOutOfOrder = tbl.status === 'out_of_order';
+              const occupancy = tableOccupancyMap[tbl.id] ?? 'open';
+              const isOutOfOrder = occupancy === 'out_of_order';
               const isCopied = copiedTable === tbl.label;
+              const tableUnpaidTotal = unpaidTotalByTableId[tbl.id] ?? 0;
+
+              const statusBadgeClass =
+                occupancy === 'out_of_order'
+                  ? 'bg-light-surface-container-highest text-light-primary'
+                  : occupancy === 'ready'
+                    ? 'bg-success text-on-success'
+                    : occupancy === 'preparing'
+                      ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                      : occupancy === 'dining'
+                        ? 'bg-sky-100 text-sky-900 border border-sky-300'
+                        : occupancy === 'seated'
+                          ? 'bg-orange-100 text-orange-900 border border-orange-300'
+                          : 'bg-light-surface-container text-success';
+
+              const statusBadgeLabel =
+                occupancy === 'out_of_order'
+                  ? 'Out of Order'
+                  : occupancy === 'ready'
+                    ? 'Ready'
+                    : occupancy === 'preparing'
+                      ? 'Preparing'
+                      : occupancy === 'dining'
+                        ? 'Dining'
+                        : occupancy === 'seated'
+                          ? 'Seated'
+                          : 'Open';
 
               return (
                 <div
@@ -1509,7 +1953,9 @@ export const ManagerDashboardScreen: React.FC = () => {
                   className={`rounded-md border p-3 flex flex-col justify-between gap-2.5 ${
                     isOutOfOrder
                       ? 'bg-light-surface-container-low border-light-outline-variant opacity-80'
-                      : 'bg-light-surface-container-lowest border-light-outline-variant'
+                      : tableUnpaidTotal > 0
+                        ? 'bg-amber-50/75 border-amber-400'
+                        : 'bg-light-surface-container-lowest border-light-outline-variant'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
@@ -1517,17 +1963,25 @@ export const ManagerDashboardScreen: React.FC = () => {
                       {tbl.label}
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded-full font-body text-[11px] font-semibold ${
-                        isOutOfOrder
-                          ? 'bg-light-surface-container-highest text-light-primary'
-                          : occupied
-                            ? 'bg-light-primary text-light-on-primary'
-                            : 'bg-light-surface-container text-success'
-                      }`}
+                      className={`px-2 py-0.5 rounded-full font-body text-[11px] font-semibold ${statusBadgeClass}`}
                     >
-                      {isOutOfOrder ? 'Out of Order' : occupied ? session.status : 'Open'}
+                      {statusBadgeLabel}
                     </span>
                   </div>
+
+                  {tableUnpaidTotal > 0 && (
+                    <div className="rounded bg-amber-100 border border-amber-300 px-2 py-1 flex items-center justify-between gap-1 text-amber-950">
+                      <span className="inline-flex items-center gap-1 font-body text-[11px] font-bold">
+                        <span className="material-symbols-outlined text-xs" aria-hidden="true">
+                          payments
+                        </span>
+                        <span>COD Unpaid</span>
+                      </span>
+                      <span className="font-mono text-[11px] font-bold tabular-nums">
+                        ₹{tableUnpaidTotal.toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  )}
 
                   <div className="font-mono text-[11px] text-light-on-surface-variant truncate">
                     /?table={tbl.number}
@@ -1561,6 +2015,33 @@ export const ManagerDashboardScreen: React.FC = () => {
                   </div>
 
                   <div className="flex flex-col gap-1.5">
+                    {/* Occupancy Control: Seat Guests or Clear Table */}
+                    {occupancy === 'open' && (
+                      <button
+                        type="button"
+                        onClick={() => void handleSeatTable(tbl.id, tbl.label)}
+                        className="w-full inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container font-body text-xs font-semibold text-light-on-surface transition-colors cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-sm text-amber-700" aria-hidden="true">
+                          event_seat
+                        </span>
+                        <span>Seat Guests</span>
+                      </button>
+                    )}
+
+                    {(occupancy === 'dining' || occupancy === 'seated') && (
+                      <button
+                        type="button"
+                        onClick={() => void handleClearTable(tbl.id, tbl.label)}
+                        className="w-full inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-body text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                          cleaning_services
+                        </span>
+                        <span>Clear Table (Mark Open)</span>
+                      </button>
+                    )}
+
                     {!isOutOfOrder && (
                       <button
                         type="button"

@@ -68,6 +68,28 @@
           "maxLength": 40,
           "description": "Payment method and transaction reference label."
         },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["paid", "pending"],
+          "description": "Optional payment state: 'paid' for upfront UPI/Card or collected COD, 'pending' for unpaid Cash on Delivery."
+        },
+        "paymentCollectedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Optional waiter or manager name who acknowledged collecting a COD payment."
+        },
+        "isAddOn": {
+          "type": "boolean",
+          "description": "Optional true flag when this ticket is an express add-on for an already seated table."
+        },
+        "parentOrderId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Optional initial order ID for this table seating session."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -98,7 +120,7 @@
     },
     "TableSession": {
       "title": "TableSession",
-      "description": "Active QR table session keyed by tableId (table-01..table-99). Any customer scanning the table QR reads this single document without login and stays bound to the active order until the waiter clicks Delivered.",
+      "description": "Active QR table seating session keyed by tableId (table-01..table-99). Remains occupied (including while dining after delivery) until a waiter or manager explicitly clears the table; tracks up to 10 linked orders (main + paid add-ons).",
       "type": "object",
       "properties": {
         "tableId": {
@@ -120,16 +142,20 @@
           "minLength": 3,
           "maxLength": 64,
           "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "Current or most recently delivered order ID for this table."
+          "description": "Primary or most recently active order ID for this table."
+        },
+        "orderIds": {
+          "type": "array",
+          "description": "Optional bounded list (1 to 10) of all order IDs (main + express add-ons) placed during the current seating session."
         },
         "status": {
           "type": "string",
           "enum": ["new", "prep", "ready", "delivered"],
-          "description": "Live status synced atomically from the order document."
+          "description": "Live status synced atomically from the table's active order document."
         },
         "dispatchedToWaiter": {
           "type": "boolean",
-          "description": "True once kitchen dispatches the order to the floor waiter."
+          "description": "True once kitchen marks the order ready for waiter pickup or served to table."
         },
         "waiter": {
           "type": "string",
@@ -163,6 +189,17 @@
           "minLength": 1,
           "maxLength": 40,
           "description": "Payment reference label."
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["paid", "pending"],
+          "description": "Optional payment state synced from the active order ('paid' or 'pending' for COD)."
+        },
+        "paymentCollectedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Optional waiter or manager name who acknowledged collecting a COD payment."
         },
         "createdAt": {
           "type": "string",
@@ -232,12 +269,12 @@
     },
     "TablesConfig": {
       "title": "TablesConfig",
-      "description": "Single-document manager-managed restaurant tables directory with active / out-of-order statuses and assigned waiter names (/menuCatalog/tables).",
+      "description": "Single-document manager-managed restaurant tables directory with active / out-of-order statuses, assigned waiter names, and manual seated occupancy flags (/menuCatalog/tables).",
       "type": "object",
       "properties": {
         "tables": {
           "type": "array",
-          "description": "Bounded list (up to 40) of configured tables with id, number, label, status, and optional assignedWaiter."
+          "description": "Bounded list (up to 40) of configured tables with id, number, label, status, optional assignedWaiter, and optional seated boolean."
         },
         "updatedAt": {
           "type": "string",

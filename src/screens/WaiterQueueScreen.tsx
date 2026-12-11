@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useKatsuStore } from '../store/useKatsuStore';
+import { getTableOccupancy, useKatsuStore } from '../store/useKatsuStore';
 import { KatsuLogo } from '../components/KatsuLogo';
 import { StaffLoginCard } from '../components/StaffLoginCard';
 
@@ -14,10 +14,18 @@ export const WaiterQueueScreen: React.FC = () => {
     waiterStaff,
     firestoreLoading,
     markOrderDelivered,
+    markOrderPaid,
+    markTableSeated,
+    clearTableOccupancy,
   } = useKatsuStore();
 
   const [activeTab, setActiveTab] = useState<WaiterTab>('ready');
   const [scope, setScope] = useState<WaiterScope>('mine');
+  const [collectingOrderId, setCollectingOrderId] = useState<string | null>(null);
+  const [tableActionNotice, setTableActionNotice] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
 
   const hasWaiterAccess = Boolean(
     waiterStaff && (waiterStaff.role === 'waiter' || waiterStaff.role === 'both')
@@ -59,9 +67,74 @@ export const WaiterQueueScreen: React.FC = () => {
     [scopedOrders]
   );
 
+  const unpaidCodOrders = useMemo(
+    () => scopedOrders.filter((o) => o.paymentStatus === 'pending'),
+    [scopedOrders]
+  );
+
+  const unpaidCodTotal = useMemo(
+    () => unpaidCodOrders.reduce((sum, o) => sum + o.total, 0),
+    [unpaidCodOrders]
+  );
+
+  const unpaidTotalByTableId = useMemo(() => {
+    const map: Record<string, number> = {};
+    state.orders.forEach((o) => {
+      if (o.paymentStatus === 'pending') {
+        map[o.tableId] = (map[o.tableId] ?? 0) + o.total;
+      }
+    });
+    return map;
+  }, [state.orders]);
+
   if (!hasWaiterAccess || !waiterStaff) {
     return <StaffLoginCard role="waiter" />;
   }
+
+  const visibleTables = scope === 'all' ? tables : myAssignedTables;
+
+  const handleCollectCod = async (orderId: string, tableLabel: string, amount: number) => {
+    setTableActionNotice(null);
+    setCollectingOrderId(orderId);
+    const res = await markOrderPaid(orderId, waiterStaff.name);
+    setCollectingOrderId(null);
+    if (res.ok) {
+      setTableActionNotice({
+        type: 'success',
+        text: `Confirmed ₹${amount.toLocaleString('en-IN')} cash collected from ${tableLabel} (#${orderId}).`,
+      });
+    } else {
+      setTableActionNotice({
+        type: 'error',
+        text: res.error || `Could not confirm cash collection for ${tableLabel}.`,
+      });
+    }
+  };
+
+  const handleSeatTable = async (tableId: string, label: string) => {
+    setTableActionNotice(null);
+    await markTableSeated(tableId);
+    setTableActionNotice({
+      type: 'success',
+      text: `${label} marked Seated (occupied on Reception selector).`,
+    });
+  };
+
+  const handleClearTable = async (tableId: string, label: string) => {
+    setTableActionNotice(null);
+    const res = await clearTableOccupancy(tableId);
+    if (res.ok) {
+      setTableActionNotice({
+        type: 'success',
+        text: `${label} cleared and reopened for new guests.`,
+      });
+    } else {
+      setTableActionNotice({
+        type: 'error',
+        text: res.error || `Could not clear ${label}.`,
+      });
+    }
+  };
 
   const currentList =
     activeTab === 'ready'
@@ -185,24 +258,49 @@ export const WaiterQueueScreen: React.FC = () => {
 
       {/* Main Waiter Floor Content */}
       <main className="flex-1 px-4 md:px-6 pt-4 pb-10 flex flex-col gap-6">
-        {/* Assigned Tables Overview Strip */}
+        {/* Assigned / Floor Tables Occupancy Strip */}
         <section
           aria-labelledby="my-tables-heading"
           className="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-3"
         >
-          <div className="flex items-center justify-between gap-2">
-            <h2
-              id="my-tables-heading"
-              className="font-headline text-base font-semibold text-light-on-surface"
-            >
-              Your Assigned Tables
-            </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2
+                id="my-tables-heading"
+                className="font-headline text-base font-semibold text-light-on-surface"
+              >
+                {scope === 'all' ? 'All Floor Tables & Occupancy' : 'Your Assigned Tables & Occupancy'}
+              </h2>
+              <p className="font-body text-[11px] text-light-on-surface-variant">
+                Mark tables Seated for walk-ins, and tap Clear Table once guests leave so Reception opens the table.
+              </p>
+            </div>
             <span className="font-body text-xs text-light-on-surface-variant">
               Managed by Floor Manager
             </span>
           </div>
 
-          {myAssignedTables.length === 0 ? (
+          {tableActionNotice && (
+            <div
+              role="status"
+              className={`rounded px-3 py-2 font-body text-xs font-medium border flex items-center justify-between gap-2 ${
+                tableActionNotice.type === 'error'
+                  ? 'bg-light-surface-container border-light-primary text-light-primary'
+                  : 'bg-light-surface-container-low border-light-outline-variant text-light-on-surface'
+              }`}
+            >
+              <span>{tableActionNotice.text}</span>
+              <button
+                type="button"
+                onClick={() => setTableActionNotice(null)}
+                className="text-xs font-semibold hover:underline cursor-pointer shrink-0"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          {visibleTables.length === 0 ? (
             <div className="rounded bg-light-surface-container-low border border-light-outline-variant px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
               <p className="font-body text-xs text-light-on-surface-variant">
                 No tables are assigned to <strong>{waiterStaff.name}</strong> yet. Ask the manager
@@ -219,56 +317,186 @@ export const WaiterQueueScreen: React.FC = () => {
               )}
             </div>
           ) : (
-            <div className="flex flex-wrap gap-2">
-              {myAssignedTables.map((tbl) => {
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
+              {visibleTables.map((tbl) => {
                 const session = tableSessionsById[tbl.id];
-                const isOutOfOrder = tbl.status === 'out_of_order';
-                const isReady = Boolean(session && session.status === 'ready');
-                const isCooking = Boolean(
-                  session && (session.status === 'new' || session.status === 'prep')
-                );
+                const occupancy = getTableOccupancy(tbl, session, state.orders);
+                const tableUnpaidTotal = unpaidTotalByTableId[tbl.id] ?? 0;
+
+                const cardStyle =
+                  occupancy === 'out_of_order'
+                    ? 'bg-light-surface-container-low border-light-outline-variant opacity-60'
+                    : tableUnpaidTotal > 0
+                      ? 'bg-amber-50/90 border-amber-400'
+                      : occupancy === 'ready'
+                        ? 'bg-emerald-50 border-success'
+                        : occupancy === 'preparing'
+                          ? 'bg-amber-50/70 border-amber-300'
+                          : occupancy === 'dining'
+                            ? 'bg-sky-50/80 border-sky-300'
+                            : occupancy === 'seated'
+                              ? 'bg-orange-50/70 border-orange-300'
+                              : 'bg-light-surface-container-low border-light-outline-variant';
+
+                const statusLabel =
+                  occupancy === 'out_of_order'
+                    ? 'Out of Order'
+                    : occupancy === 'ready'
+                      ? 'Ready!'
+                      : occupancy === 'preparing'
+                        ? 'In Kitchen'
+                        : occupancy === 'dining'
+                          ? 'Dining'
+                          : occupancy === 'seated'
+                            ? 'Seated'
+                            : 'Open';
+
+                const statusTextStyle =
+                  occupancy === 'out_of_order'
+                    ? 'text-light-primary'
+                    : occupancy === 'ready'
+                      ? 'text-success'
+                      : occupancy === 'preparing'
+                        ? 'text-amber-800'
+                        : occupancy === 'dining'
+                          ? 'text-sky-800'
+                          : occupancy === 'seated'
+                            ? 'text-orange-800'
+                            : 'text-success';
 
                 return (
                   <div
                     key={tbl.id}
-                    className={`rounded-md px-3 py-2 border flex items-center gap-2 ${
-                      isOutOfOrder
-                        ? 'bg-light-surface-container-low border-light-outline-variant opacity-60'
-                        : isReady
-                          ? 'bg-emerald-50 border-success'
-                          : isCooking
-                            ? 'bg-amber-50/70 border-amber-300'
-                            : 'bg-light-surface-container-low border-light-outline-variant'
-                    }`}
+                    className={`rounded-md px-3 py-2 border flex items-center justify-between gap-2 ${cardStyle}`}
                   >
-                    <span className="font-mono text-xs font-semibold text-light-on-surface tabular-nums">
-                      {tbl.label}
-                    </span>
-                    <span
-                      className={`font-body text-[11px] font-semibold ${
-                        isOutOfOrder
-                          ? 'text-light-primary'
-                          : isReady
-                            ? 'text-success'
-                            : isCooking
-                              ? 'text-amber-800'
-                              : 'text-light-on-surface-variant'
-                      }`}
-                    >
-                      {isOutOfOrder
-                        ? 'Out of Order'
-                        : isReady
-                          ? 'Ready!'
-                          : isCooking
-                            ? 'In Kitchen'
-                            : 'Open'}
-                    </span>
+                    <div className="flex flex-col min-w-0">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-mono text-xs font-semibold text-light-on-surface tabular-nums">
+                          {tbl.label}
+                        </span>
+                        <span className={`font-body text-[11px] font-semibold ${statusTextStyle}`}>
+                          {statusLabel}
+                        </span>
+                      </div>
+                      {tableUnpaidTotal > 0 && (
+                        <span className="font-mono text-[10px] font-bold text-amber-900 tabular-nums">
+                          COD Due · ₹{tableUnpaidTotal.toLocaleString('en-IN')}
+                        </span>
+                      )}
+                    </div>
+
+                    {occupancy === 'open' && (
+                      <button
+                        type="button"
+                        onClick={() => void handleSeatTable(tbl.id, tbl.label)}
+                        className="px-2 py-0.5 rounded bg-light-surface-container-lowest border border-light-outline-variant hover:bg-light-surface-container font-body text-[11px] font-semibold text-light-on-surface transition-colors cursor-pointer shrink-0"
+                      >
+                        Seat
+                      </button>
+                    )}
+
+                    {(occupancy === 'dining' || occupancy === 'seated') && (
+                      <button
+                        type="button"
+                        onClick={() => void handleClearTable(tbl.id, tbl.label)}
+                        className="px-2 py-0.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-body text-[11px] font-semibold transition-colors cursor-pointer shrink-0"
+                      >
+                        Clear Table
+                      </button>
+                    )}
                   </div>
                 );
               })}
             </div>
           )}
         </section>
+
+        {/* Pending COD Payment Acknowledgement Banner */}
+        {unpaidCodOrders.length > 0 && (
+          <section
+            aria-labelledby="waiter-cod-alert-heading"
+            className="rounded-lg bg-amber-50/95 border-2 border-amber-400 p-4 flex flex-col gap-3 shadow-xs"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-full bg-amber-600 text-white flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-lg" aria-hidden="true">
+                    payments
+                  </span>
+                </div>
+                <div className="min-w-0">
+                  <h2
+                    id="waiter-cod-alert-heading"
+                    className="font-headline text-base font-bold text-amber-950 leading-tight"
+                  >
+                    Payment Yet to Be Collected (COD) · {unpaidCodOrders.length}{' '}
+                    {unpaidCodOrders.length === 1 ? 'Order' : 'Orders'}
+                  </h2>
+                  <p className="font-body text-xs text-amber-900">
+                    Collect cash at the table and confirm below before clearing the table.
+                  </p>
+                </div>
+              </div>
+              <span className="px-2.5 py-1 rounded bg-amber-200/80 border border-amber-400 font-mono text-sm font-bold text-amber-950 tabular-nums shrink-0">
+                ₹{unpaidCodTotal.toLocaleString('en-IN')} Due
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              {unpaidCodOrders.map((order) => {
+                const statusWord =
+                  order.status === 'delivered'
+                    ? 'Delivered'
+                    : order.status === 'ready'
+                      ? 'Ready at Pass'
+                      : order.status === 'prep'
+                        ? 'Preparing'
+                        : 'Queued';
+                const isBusy = collectingOrderId === order.id;
+
+                return (
+                  <div
+                    key={order.id}
+                    className="rounded-md bg-white border border-amber-300 px-3 py-2.5 flex items-center justify-between gap-2.5"
+                  >
+                    <div className="min-w-0 flex flex-col gap-0.5">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-mono text-xs font-bold text-light-on-surface tabular-nums">
+                          {order.table}
+                        </span>
+                        <span className="font-mono text-[11px] text-light-on-surface-variant tabular-nums">
+                          #{order.id}
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded bg-light-surface-container font-body text-[10px] font-semibold text-light-on-surface-variant">
+                          {statusWord}
+                        </span>
+                      </div>
+                      <span className="font-body text-[11px] text-amber-900">
+                        Waiter: <strong>{order.waiter}</strong> ·{' '}
+                        <span className="font-mono font-bold tabular-nums">
+                          ₹{order.total.toLocaleString('en-IN')}
+                        </span>{' '}
+                        unpaid
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => void handleCollectCod(order.id, order.table, order.total)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-amber-700 hover:bg-amber-800 text-white font-body text-xs font-semibold transition-colors cursor-pointer shrink-0 disabled:opacity-60"
+                    >
+                      <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                        check_circle
+                      </span>
+                      <span>{isBusy ? 'Saving...' : 'Cash Collected'}</span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         {/* Ready at Kitchen Pass Alert */}
         {readyList.length > 0 && (
@@ -350,22 +578,39 @@ export const WaiterQueueScreen: React.FC = () => {
                   badgeText = task.elapsedLabel;
                 }
 
+                const tblForOrder = tables.find((t) => t.id === task.tableId);
+                const tblOccupancy = tblForOrder
+                  ? getTableOccupancy(tblForOrder, tableSessionsById[task.tableId], state.orders)
+                  : 'open';
+
                 return (
                   <article
                     key={task.id}
-                    className="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-4 shadow-sm flex flex-col gap-2.5"
+                    className={`rounded-md bg-light-surface-container-lowest border p-4 shadow-sm flex flex-col gap-2.5 ${
+                      task.isAddOn
+                        ? 'border-amber-400 border-l-4 border-l-amber-500'
+                        : 'border-light-outline-variant'
+                    }`}
                   >
                     <header className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="px-2 py-1 rounded bg-light-surface-container text-light-on-surface font-mono text-base font-semibold tabular-nums">
                           {task.table}
                         </span>
+                        {task.isAddOn && (
+                          <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-body text-[11px] font-bold uppercase tracking-wide">
+                            <span className="material-symbols-outlined text-xs" aria-hidden="true">
+                              bolt
+                            </span>
+                            <span>Add-On</span>
+                          </span>
+                        )}
                         <span className="font-mono text-[13px] font-semibold text-light-on-surface-variant tabular-nums">
                           #{task.id}
                         </span>
                       </div>
                       <span
-                        className={`px-2 py-1 rounded-full ${badgeClass} font-body text-xs whitespace-nowrap`}
+                        className={`px-2 py-1 rounded-full ${badgeClass} font-body text-xs whitespace-nowrap shrink-0`}
                       >
                         {badgeText}
                       </span>
@@ -405,6 +650,52 @@ export const WaiterQueueScreen: React.FC = () => {
                       </div>
                     )}
 
+                    {task.paymentStatus === 'pending' ? (
+                      <div className="rounded bg-amber-50 border border-amber-300 px-3 py-2.5 flex flex-col gap-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1 font-body text-xs font-bold text-amber-950">
+                            <span
+                              className="material-symbols-outlined text-sm text-amber-700"
+                              aria-hidden="true"
+                            >
+                              payments
+                            </span>
+                            <span>Payment Pending (COD)</span>
+                          </span>
+                          <span className="font-mono text-xs font-bold text-amber-950 tabular-nums">
+                            ₹{task.total.toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={collectingOrderId === task.id}
+                          onClick={() => void handleCollectCod(task.id, task.table, task.total)}
+                          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded bg-amber-700 hover:bg-amber-800 text-white font-body text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60"
+                        >
+                          <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                            check_circle
+                          </span>
+                          <span>
+                            {collectingOrderId === task.id
+                              ? 'Confirming...'
+                              : `Mark Cash Collected (₹${task.total.toLocaleString('en-IN')})`}
+                          </span>
+                        </button>
+                      </div>
+                    ) : task.paymentCollectedBy ? (
+                      <div className="rounded bg-emerald-50/70 border border-emerald-200 px-2.5 py-1.5 flex items-center justify-between gap-2 text-emerald-900">
+                        <span className="inline-flex items-center gap-1 font-body text-[11px] font-semibold">
+                          <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                            check_circle
+                          </span>
+                          <span>COD Paid · Collected by {task.paymentCollectedBy}</span>
+                        </span>
+                        <span className="font-mono text-[11px] font-semibold tabular-nums">
+                          ₹{task.total.toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                    ) : null}
+
                     <footer className="pt-1">
                       {task.status === 'ready' && (
                         <div className="flex flex-col gap-1.5">
@@ -417,11 +708,11 @@ export const WaiterQueueScreen: React.FC = () => {
                               room_service
                             </span>
                             <span className="font-body text-sm font-semibold">
-                              Mark Delivered · Free {task.table}
+                              Mark Delivered to {task.table}
                             </span>
                           </button>
                           <p className="font-body text-[11px] text-center text-light-on-surface-variant">
-                            Unlocks {task.table}&apos;s QR code for the next order
+                            Table stays Occupied (Dining) until you tap Clear Table when guests leave
                           </p>
                         </div>
                       )}
@@ -432,19 +723,33 @@ export const WaiterQueueScreen: React.FC = () => {
                             skillet
                           </span>
                           <span className="font-body text-xs">
-                            Kitchen is preparing this order
+                            Kitchen is preparing this {task.isAddOn ? 'express add-on' : 'order'}
                           </span>
                         </div>
                       )}
 
                       {task.status === 'delivered' && (
-                        <div className="rounded bg-light-surface-container-low border border-light-outline-variant px-4 py-2 flex items-center justify-center gap-1.5 text-success">
-                          <span className="material-symbols-outlined text-sm" aria-hidden="true">
-                            verified
-                          </span>
-                          <span className="font-body text-sm font-semibold">
-                            Served at {task.table}
-                          </span>
+                        <div className="flex flex-col gap-2">
+                          <div className="rounded bg-light-surface-container-low border border-light-outline-variant px-4 py-2 flex items-center justify-center gap-1.5 text-success">
+                            <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                              verified
+                            </span>
+                            <span className="font-body text-sm font-semibold">
+                              Served at {task.table}
+                            </span>
+                          </div>
+                          {tblOccupancy === 'dining' && tblForOrder && (
+                            <button
+                              type="button"
+                              onClick={() => void handleClearTable(tblForOrder.id, tblForOrder.label)}
+                              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded border border-light-primary bg-light-surface-container-lowest hover:bg-light-primary hover:text-light-on-primary text-light-primary font-body text-xs font-semibold transition-colors cursor-pointer"
+                            >
+                              <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                                cleaning_services
+                              </span>
+                              <span>Clear {task.table} (Guests Left)</span>
+                            </button>
+                          )}
                         </div>
                       )}
                     </footer>

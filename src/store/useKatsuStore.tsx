@@ -40,9 +40,11 @@ import {
   NewMenuItemInput,
   OrderItem,
   OrderStatus,
+  PaymentStatus,
   RestaurantTable,
   StaffAccount,
   StaffRole,
+  TableOccupancyState,
 } from '../types/katsu';
 import {
   constantTimeHexEqual,
@@ -144,6 +146,35 @@ function formatElapsed(ms: number, status: OrderStatus): string {
   return `${diffMin}m ago`;
 }
 
+export function getTableOccupancy(
+  table: RestaurantTable,
+  session?: KitchenOrder | null,
+  tableOrders?: KitchenOrder[]
+): TableOccupancyState {
+  if (table.status === 'out_of_order') return 'out_of_order';
+
+  const pendingOrders = (tableOrders ?? []).filter(
+    (o) => o.tableId === table.id && o.status !== 'delivered'
+  );
+  if (pendingOrders.some((o) => o.status === 'ready') || session?.status === 'ready') {
+    return 'ready';
+  }
+  if (
+    pendingOrders.some((o) => o.status === 'new' || o.status === 'prep') ||
+    session?.status === 'new' ||
+    session?.status === 'prep'
+  ) {
+    return 'preparing';
+  }
+  if (session) {
+    return 'dining';
+  }
+  if (table.seated) {
+    return 'seated';
+  }
+  return 'open';
+}
+
 interface FirestoreOrderDoc {
   id: string;
   tableId: string;
@@ -157,6 +188,10 @@ interface FirestoreOrderDoc {
   tax: number;
   total: number;
   payLabel: string;
+  paymentStatus?: PaymentStatus;
+  paymentCollectedBy?: string;
+  isAddOn?: boolean;
+  parentOrderId?: string;
   createdAt?: Timestamp | null;
   updatedAt?: Timestamp | null;
 }
@@ -165,6 +200,7 @@ interface FirestoreTableSessionDoc {
   tableId: string;
   table: string;
   activeOrderId: string;
+  orderIds?: string[];
   status: OrderStatus;
   dispatchedToWaiter: boolean;
   waiter: string;
@@ -174,6 +210,8 @@ interface FirestoreTableSessionDoc {
   tax: number;
   total: number;
   payLabel: string;
+  paymentStatus?: PaymentStatus;
+  paymentCollectedBy?: string;
   createdAt?: Timestamp | null;
   updatedAt?: Timestamp | null;
 }
@@ -227,6 +265,9 @@ interface KatsuContextValue {
   requestedTableLabel: string | null;
   removedDefaultDishCount: number;
   managerAuthed: boolean;
+  managerUsername: string | null;
+  managerAuthMode: 'loading' | 'env' | 'claimed' | 'unconfigured' | 'locked';
+  managerAuthBusy: boolean;
   kitchenStaff: ActiveStaffSession | null;
   kitchenAuthBusy: boolean;
   kitchenAuthError: string | null;
@@ -239,7 +280,8 @@ interface KatsuContextValue {
   tableSessionLoading: boolean;
   submittingOrder: boolean;
   orderError: string | null;
-  loginManager: (username: string, password: string) => boolean;
+  loginManager: (username: string, password: string) => Promise<ActionResult>;
+  setupManager: (username: string, password: string) => Promise<ActionResult>;
   logoutManager: () => void;
   loginKitchenStaff: (staffId: string, password: string) => Promise<boolean>;
   logoutKitchenStaff: () => void;
@@ -268,13 +310,22 @@ interface KatsuContextValue {
   toggleTableStatus: (tableId: string) => Promise<void>;
   assignTableWaiter: (tableId: string, waiterName: string) => Promise<void>;
   toggleWaiterTable: (waiterName: string, tableId: string) => Promise<void>;
+  markTableSeated: (tableId: string) => Promise<void>;
+  clearTableOccupancy: (tableId: string) => Promise<ActionResult>;
   removeTable: (tableId: string) => Promise<ActionResult>;
   setActiveTable: (table: string | null, invalidRaw?: string | null) => void;
   adjustCartItem: (itemId: string, delta: number) => void;
   setKitchenNote: (note: string) => void;
-  placeOrder: (payLabel: string) => Promise<KitchenOrder | null>;
+  placeOrder: (
+    payLabel: string,
+    paymentStatus?: PaymentStatus
+  ) => Promise<KitchenOrder | null>;
   advanceOrderStatus: (orderId: string) => Promise<void>;
   markOrderDelivered: (orderId: string) => Promise<void>;
+  markOrderPaid: (
+    orderId: string,
+    collectedByOverride?: string
+  ) => Promise<ActionResult>;
   toggleDishStock: (itemId: string) => Promise<void>;
   seedSampleOrders: () => Promise<void>;
   clearShiftOrders: () => Promise<void>;
@@ -284,11 +335,45 @@ interface KatsuContextValue {
   cartSgst: number;
   cartTotal: number;
   activeTableOrder: KitchenOrder | null;
+  activeTableOrders: KitchenOrder[];
+  hasActiveTableSession: boolean;
+  canAddToActiveOrder: boolean;
   isTableOrderPending: boolean;
   tableSessionsById: Record<string, KitchenOrder>;
 }
 
 const KatsuContext = createContext<KatsuContextValue | null>(null);
+
+function mapOrderDoc(docId: string, data: FirestoreOrderDoc): KitchenOrder {
+  const createdMs =
+    data.createdAt instanceof Timestamp ? data.createdAt.toMillis() : Date.now();
+  const updatedMs =
+    data.updatedAt instanceof Timestamp ? data.updatedAt.toMillis() : createdMs;
+  return {
+    id: data.id || docId,
+    tableId: data.tableId || tableLabelToId(data.table),
+    table: data.table,
+    status: data.status,
+    dispatchedToWaiter: Boolean(data.dispatchedToWaiter),
+    createdAt: createdMs,
+    updatedAt: updatedMs,
+    elapsedLabel: formatElapsed(createdMs, data.status),
+    waiter: data.waiter,
+    note: data.note || '',
+    items: Array.isArray(data.items) ? data.items : [],
+    subtotal: Number(data.subtotal) || 0,
+    tax: Number(data.tax) || 0,
+    total: Number(data.total) || 0,
+    payLabel: data.payLabel || 'UPI',
+    paymentStatus: data.paymentStatus === 'pending' ? 'pending' : 'paid',
+    paymentCollectedBy:
+      data.paymentStatus !== 'pending' && typeof data.paymentCollectedBy === 'string'
+        ? data.paymentCollectedBy
+        : undefined,
+    isAddOn: Boolean(data.isAddOn),
+    parentOrderId: typeof data.parentOrderId === 'string' ? data.parentOrderId : undefined,
+  };
+}
 
 function mapSessionToOrder(
   docId: string,
@@ -298,6 +383,10 @@ function mapSessionToOrder(
     data.createdAt instanceof Timestamp ? data.createdAt.toMillis() : Date.now();
   const updatedMs =
     data.updatedAt instanceof Timestamp ? data.updatedAt.toMillis() : createdMs;
+  const orderIds =
+    Array.isArray(data.orderIds) && data.orderIds.length > 0
+      ? data.orderIds.filter((id): id is string => typeof id === 'string' && id.length >= 3)
+      : [data.activeOrderId];
   return {
     id: data.activeOrderId,
     tableId: data.tableId || docId,
@@ -314,6 +403,12 @@ function mapSessionToOrder(
     tax: Number(data.tax) || 0,
     total: Number(data.total) || 0,
     payLabel: data.payLabel || 'UPI',
+    paymentStatus: data.paymentStatus === 'pending' ? 'pending' : 'paid',
+    paymentCollectedBy:
+      data.paymentStatus !== 'pending' && typeof data.paymentCollectedBy === 'string'
+        ? data.paymentCollectedBy
+        : undefined,
+    orderIds,
   };
 }
 
@@ -334,7 +429,13 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
   const location = useLocation();
   const isStaffRoute = STAFF_PATHS.includes(location.pathname);
 
-  const [managerAuthed, setManagerAuthed] = useState(false);
+  const [managerToken, setManagerToken] = useState<string | null>(null);
+  const [managerUsername, setManagerUsername] = useState<string | null>(null);
+  const [managerAuthMode, setManagerAuthMode] = useState<
+    'loading' | 'env' | 'claimed' | 'unconfigured' | 'locked'
+  >('loading');
+  const [managerAuthBusy, setManagerAuthBusy] = useState(false);
+  const managerAuthed = Boolean(managerToken);
   const [kitchenStaff, setKitchenStaff] = useState<ActiveStaffSession | null>(() =>
     readStoredStaffSession(KITCHEN_STORAGE_KEY)
   );
@@ -372,6 +473,7 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
   const [orders, setOrders] = useState<KitchenOrder[]>([]);
   const [staffAccounts, setStaffAccounts] = useState<StaffAccount[]>([]);
   const [tableSessionOrder, setTableSessionOrder] = useState<KitchenOrder | null>(null);
+  const [sessionOrdersById, setSessionOrdersById] = useState<Record<string, KitchenOrder>>({});
   const [tableSessionsById, setTableSessionsById] = useState<Record<string, KitchenOrder>>({});
 
   // Menu, Categories & Tables live config docs
@@ -449,6 +551,7 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
               .map((t) => ({
                 ...t,
                 assignedWaiter: typeof t.assignedWaiter === 'string' ? t.assignedWaiter : '',
+                seated: Boolean(t.seated),
               }))
               .sort((a, b) => a.number.localeCompare(b.number));
             setTables(sorted);
@@ -542,6 +645,63 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
     };
   }, [activeTableId]);
 
+  // 2b. Single-Document Order Listeners for ALL orders in the active table's current seating session
+  // (Main order + any paid express add-ons; bounded <= 10 docs, zero cross-table list queries)
+  const sessionOrderIdsKey = useMemo(() => {
+    if (!activeTableId || !tableSessionOrder) return '';
+    const ids =
+      tableSessionOrder.orderIds && tableSessionOrder.orderIds.length > 0
+        ? tableSessionOrder.orderIds
+        : [tableSessionOrder.id];
+    return Array.from(new Set(ids)).slice(0, 10).join(',');
+  }, [activeTableId, tableSessionOrder]);
+
+  useEffect(() => {
+    if (!sessionOrderIdsKey) {
+      setSessionOrdersById({});
+      return;
+    }
+
+    const ids = sessionOrderIdsKey.split(',').filter(Boolean);
+    setSessionOrdersById((prev) => {
+      const next: Record<string, KitchenOrder> = {};
+      ids.forEach((id) => {
+        if (prev[id]) next[id] = prev[id];
+      });
+      return next;
+    });
+
+    const unsubs = ids.map((orderId) =>
+      onSnapshot(
+        doc(db, 'orders', orderId),
+        (snap) => {
+          if (snap.exists()) {
+            const mapped = mapOrderDoc(snap.id, snap.data() as FirestoreOrderDoc);
+            setSessionOrdersById((prev) => ({ ...prev, [orderId]: mapped }));
+          } else {
+            setSessionOrdersById((prev) => {
+              if (!(orderId in prev)) return prev;
+              const next = { ...prev };
+              delete next[orderId];
+              return next;
+            });
+          }
+        },
+        (error) => {
+          try {
+            handleFirestoreError(error, OperationType.GET, `orders/${orderId}`);
+          } catch (wrapped) {
+            setFatalError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+          }
+        }
+      )
+    );
+
+    return () => {
+      unsubs.forEach((u) => u());
+    };
+  }, [sessionOrderIdsKey]);
+
   // 3. Staff & Manager Console Live Listeners (route-scoped so Kitchen & Waiter never collide)
   const hasConsoleAccess =
     (location.pathname === '/manager' && managerAuthed) ||
@@ -567,30 +727,9 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
     const unsubOrders = onSnapshot(
       ordersQuery,
       (snapshot) => {
-        const nextOrders: KitchenOrder[] = snapshot.docs.map((snap) => {
-          const data = snap.data() as FirestoreOrderDoc;
-          const createdMs =
-            data.createdAt instanceof Timestamp ? data.createdAt.toMillis() : Date.now();
-          const updatedMs =
-            data.updatedAt instanceof Timestamp ? data.updatedAt.toMillis() : createdMs;
-          return {
-            id: data.id || snap.id,
-            tableId: data.tableId || tableLabelToId(data.table),
-            table: data.table,
-            status: data.status,
-            dispatchedToWaiter: Boolean(data.dispatchedToWaiter),
-            createdAt: createdMs,
-            updatedAt: updatedMs,
-            elapsedLabel: formatElapsed(createdMs, data.status),
-            waiter: data.waiter,
-            note: data.note || '',
-            items: Array.isArray(data.items) ? data.items : [],
-            subtotal: Number(data.subtotal) || 0,
-            tax: Number(data.tax) || 0,
-            total: Number(data.total) || 0,
-            payLabel: data.payLabel || 'UPI',
-          };
-        });
+        const nextOrders: KitchenOrder[] = snapshot.docs.map((snap) =>
+          mapOrderDoc(snap.id, snap.data() as FirestoreOrderDoc)
+        );
 
         nextOrders.sort((a, b) => b.createdAt - a.createdAt);
         setOrders(nextOrders);
@@ -782,17 +921,145 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [menuItems]);
 
   // --- Manager & Staff Auth ---
-  const loginManager = useCallback((username: string, password: string): boolean => {
-    if (username.trim() === 'admin' && password === 'katsu') {
-      setManagerAuthed(true);
-      return true;
+  const refreshManagerAuthStatus = useCallback(async () => {
+    try {
+      const headers: Record<string, string> = {};
+      if (managerToken) {
+        headers.Authorization = `Bearer ${managerToken}`;
+      }
+      const res = await fetch('/api/manager/status', {
+        method: 'GET',
+        headers,
+        cache: 'no-store',
+      });
+      if (!res.ok) {
+        setManagerAuthMode('locked');
+        return;
+      }
+      const data = (await res.json()) as {
+        mode?: 'env' | 'claimed' | 'unconfigured' | 'locked';
+        authenticated?: boolean;
+        username?: string | null;
+      };
+      setManagerAuthMode(data.mode ?? 'locked');
+      if (managerToken && !data.authenticated) {
+        setManagerToken(null);
+        setManagerUsername(null);
+      } else if (data.authenticated && data.username) {
+        setManagerUsername(data.username);
+      }
+    } catch {
+      setManagerAuthMode('locked');
     }
-    return false;
-  }, []);
+  }, [managerToken]);
+
+  useEffect(() => {
+    if (location.pathname === '/manager') {
+      void refreshManagerAuthStatus();
+    }
+  }, [location.pathname, refreshManagerAuthStatus]);
+
+  const loginManager = useCallback(
+    async (username: string, password: string): Promise<ActionResult> => {
+      setManagerAuthBusy(true);
+      try {
+        const res = await fetch('/api/manager/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: username.trim(), password }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          token?: string;
+          username?: string;
+          mode?: 'env' | 'claimed';
+          code?: string;
+          error?: string;
+        };
+        if (res.status === 503 && data.code === 'not_configured') {
+          setManagerAuthMode('locked');
+          return {
+            ok: false,
+            error: data.error || 'Manager login is locked until secrets are configured.',
+          };
+        }
+        if (res.status === 409 && data.code === 'setup_required') {
+          setManagerAuthMode('unconfigured');
+          return {
+            ok: false,
+            error: data.error || 'Please set up manager credentials first.',
+          };
+        }
+        if (!res.ok || !data.token) {
+          return {
+            ok: false,
+            error: data.error || 'Invalid manager username or password.',
+          };
+        }
+        setManagerToken(data.token);
+        setManagerUsername(data.username ?? username.trim());
+        if (data.mode) setManagerAuthMode(data.mode);
+        return { ok: true };
+      } catch {
+        return { ok: false, error: 'Unable to reach server. Please try again.' };
+      } finally {
+        setManagerAuthBusy(false);
+      }
+    },
+    []
+  );
+
+  const setupManager = useCallback(
+    async (username: string, password: string): Promise<ActionResult> => {
+      setManagerAuthBusy(true);
+      try {
+        const res = await fetch('/api/manager/setup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: username.trim(), password }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          token?: string;
+          username?: string;
+          mode?: 'claimed';
+          error?: string;
+        };
+        if (res.status === 409) {
+          await refreshManagerAuthStatus();
+          return {
+            ok: false,
+            error: data.error || 'Manager credentials are already configured.',
+          };
+        }
+        if (!res.ok || !data.token) {
+          return {
+            ok: false,
+            error: data.error || 'Could not configure manager credentials.',
+          };
+        }
+        setManagerToken(data.token);
+        setManagerUsername(data.username ?? username.trim());
+        setManagerAuthMode('claimed');
+        return { ok: true };
+      } catch {
+        return { ok: false, error: 'Unable to reach server. Please try again.' };
+      } finally {
+        setManagerAuthBusy(false);
+      }
+    },
+    [refreshManagerAuthStatus]
+  );
 
   const logoutManager = useCallback(() => {
-    setManagerAuthed(false);
-  }, []);
+    const prevToken = managerToken;
+    setManagerToken(null);
+    setManagerUsername(null);
+    if (prevToken) {
+      void fetch('/api/manager/logout', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${prevToken}` },
+      }).catch(() => undefined);
+    }
+  }, [managerToken]);
 
   const authenticateStaffRole = useCallback(
     async (
@@ -1305,6 +1572,7 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
           label: t.label,
           status: t.status,
           assignedWaiter: (t.assignedWaiter ?? '').trim().slice(0, 64),
+          seated: Boolean(t.seated),
         }));
 
       if (tablesDocExists) {
@@ -1344,6 +1612,7 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
         label: `Table ${numStr}`,
         status: 'active',
         assignedWaiter: '',
+        seated: false,
       };
 
       try {
@@ -1392,18 +1661,33 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
       try {
         await persistTablesConfig(nextTables);
 
-        // If this table currently has an active undelivered order, re-route it to the newly assigned waiter
+        // If this table currently has active undelivered order(s), re-route them to the newly assigned waiter
+        const pendingForTable = orders.filter(
+          (o) => o.tableId === tableId && o.status !== 'delivered'
+        );
         const activeSession = tableSessionsById[tableId];
-        if (safeWaiter && activeSession && activeSession.status !== 'delivered') {
+        if (safeWaiter && (pendingForTable.length > 0 || (activeSession && activeSession.status !== 'delivered'))) {
           const batch = writeBatch(db);
-          batch.update(doc(db, 'orders', activeSession.id), {
-            waiter: safeWaiter,
-            updatedAt: serverTimestamp(),
+          const updatedOrderIds = new Set<string>();
+          pendingForTable.forEach((ord) => {
+            updatedOrderIds.add(ord.id);
+            batch.update(doc(db, 'orders', ord.id), {
+              waiter: safeWaiter,
+              updatedAt: serverTimestamp(),
+            });
           });
-          batch.update(doc(db, 'tableSessions', tableId), {
-            waiter: safeWaiter,
-            updatedAt: serverTimestamp(),
-          });
+          if (activeSession && activeSession.status !== 'delivered' && !updatedOrderIds.has(activeSession.id)) {
+            batch.update(doc(db, 'orders', activeSession.id), {
+              waiter: safeWaiter,
+              updatedAt: serverTimestamp(),
+            });
+          }
+          if (activeSession) {
+            batch.update(doc(db, 'tableSessions', tableId), {
+              waiter: safeWaiter,
+              updatedAt: serverTimestamp(),
+            });
+          }
           await batch.commit();
         }
       } catch (error) {
@@ -1414,7 +1698,7 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
         }
       }
     },
-    [managerAuthed, persistTablesConfig, tableSessionsById, tables]
+    [managerAuthed, orders, persistTablesConfig, tableSessionsById, tables]
   );
 
   const toggleWaiterTable = useCallback(
@@ -1428,14 +1712,91 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
     [assignTableWaiter, managerAuthed, tables]
   );
 
+  const markTableSeated = useCallback(
+    async (tableId: string) => {
+      if (!waiterStaff && !managerAuthed) return;
+      const target = tables.find((t) => t.id === tableId);
+      if (!target || target.status === 'out_of_order' || target.seated) return;
+      const nextTables: RestaurantTable[] = tables.map((t) =>
+        t.id === tableId ? { ...t, seated: true } : t
+      );
+      try {
+        await persistTablesConfig(nextTables);
+      } catch (error) {
+        try {
+          handleFirestoreError(error, OperationType.WRITE, 'menuCatalog/tables');
+        } catch (wrapped) {
+          setFatalError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+        }
+      }
+    },
+    [managerAuthed, persistTablesConfig, tables, waiterStaff]
+  );
+
+  const clearTableOccupancy = useCallback(
+    async (tableId: string): Promise<ActionResult> => {
+      if (!waiterStaff && !managerAuthed) {
+        return { ok: false, error: 'Staff access required.' };
+      }
+      const target = tables.find((t) => t.id === tableId);
+      const tableLabel = target?.label ?? tableId;
+      const pendingOrders = orders.filter(
+        (o) => o.tableId === tableId && o.status !== 'delivered'
+      );
+      const activeSession = tableSessionsById[tableId];
+      if (
+        pendingOrders.length > 0 ||
+        (activeSession && activeSession.status !== 'delivered')
+      ) {
+        return {
+          ok: false,
+          error: `${tableLabel} still has active order(s) in kitchen or at pass. Mark them delivered first.`,
+        };
+      }
+
+      const unpaidCodOrders = orders.filter(
+        (o) => o.tableId === tableId && o.paymentStatus === 'pending'
+      );
+      if (unpaidCodOrders.length > 0) {
+        const unpaidTotal = unpaidCodOrders.reduce((sum, o) => sum + o.total, 0);
+        return {
+          ok: false,
+          error: `${tableLabel} has ₹${unpaidTotal.toLocaleString('en-IN')} unpaid COD (${unpaidCodOrders.length} ${unpaidCodOrders.length === 1 ? 'order' : 'orders'}). Mark cash collected before clearing the table.`,
+        };
+      }
+
+      try {
+        if (activeSession) {
+          await deleteDoc(doc(db, 'tableSessions', tableId));
+        }
+        if (target?.seated) {
+          const nextTables: RestaurantTable[] = tables.map((t) =>
+            t.id === tableId ? { ...t, seated: false } : t
+          );
+          await persistTablesConfig(nextTables);
+        }
+        return { ok: true };
+      } catch (error) {
+        try {
+          handleFirestoreError(error, OperationType.DELETE, `tableSessions/${tableId}`);
+        } catch (wrapped) {
+          setFatalError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+        }
+        return { ok: false, error: `Could not clear ${tableLabel}.` };
+      }
+    },
+    [managerAuthed, orders, persistTablesConfig, tableSessionsById, tables, waiterStaff]
+  );
+
   const removeTable = useCallback(
     async (tableId: string): Promise<ActionResult> => {
       if (!managerAuthed) return { ok: false, error: 'Manager access required.' };
       const activeSession = tableSessionsById[tableId];
-      if (activeSession && activeSession.status !== 'delivered') {
+      const target = tables.find((t) => t.id === tableId);
+      if (activeSession || target?.seated) {
         return {
           ok: false,
-          error: `${activeSession.table} has an active order (#${activeSession.id}). Mark it delivered before removing.`,
+          error: `${target?.label ?? tableId} is currently occupied. Clear the table before removing it.`,
         };
       }
       const nextTables = tables.filter((t) => t.id !== tableId);
@@ -1508,12 +1869,50 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
     return { count, subtotal, cgst, sgst, total };
   }, [cart, menuItems]);
 
+  const activeTableOrders = useMemo(() => {
+    if (!activeTable || !tableSessionOrder) return [];
+    const ids =
+      tableSessionOrder.orderIds && tableSessionOrder.orderIds.length > 0
+        ? tableSessionOrder.orderIds
+        : [tableSessionOrder.id];
+    const resolved: KitchenOrder[] = [];
+    ids.forEach((id) => {
+      if (sessionOrdersById[id]) {
+        resolved.push(sessionOrdersById[id]);
+      } else if (id === tableSessionOrder.id) {
+        resolved.push(tableSessionOrder);
+      }
+    });
+    return resolved;
+  }, [activeTable, sessionOrdersById, tableSessionOrder]);
+
+  const activeTableOrder = useMemo(() => {
+    if (!activeTable || !tableSessionOrder) return null;
+    const pending = activeTableOrders.find((o) => o.status !== 'delivered');
+    if (pending) return pending;
+    return activeTableOrders[activeTableOrders.length - 1] ?? tableSessionOrder;
+  }, [activeTable, activeTableOrders, tableSessionOrder]);
+
   const isTableOrderPending = Boolean(
-    activeTable && tableSessionOrder && tableSessionOrder.status !== 'delivered'
+    activeTable &&
+      (activeTableOrders.length > 0
+        ? activeTableOrders.some((o) => o.status !== 'delivered')
+        : tableSessionOrder && tableSessionOrder.status !== 'delivered')
+  );
+
+  const hasActiveTableSession = Boolean(activeTable && tableSessionOrder);
+  const canAddToActiveOrder = Boolean(
+    activeTable &&
+      !isActiveTableUnavailable &&
+      tableSessionOrder &&
+      (tableSessionOrder.orderIds?.length ?? 1) < 10
   );
 
   const placeOrder = useCallback(
-    async (payLabel: string): Promise<KitchenOrder | null> => {
+    async (
+      payLabel: string,
+      paymentStatus: PaymentStatus = 'paid'
+    ): Promise<KitchenOrder | null> => {
       setOrderError(null);
 
       if (!activeTable) {
@@ -1526,9 +1925,16 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
         return null;
       }
 
-      if (tableSessionOrder && tableSessionOrder.status !== 'delivered') {
+      const existingSession = tableSessionOrder;
+      const existingOrderIds = existingSession
+        ? existingSession.orderIds && existingSession.orderIds.length > 0
+          ? existingSession.orderIds
+          : [existingSession.id]
+        : [];
+
+      if (existingOrderIds.length >= 10) {
         setOrderError(
-          `${tableSessionOrder.table} already has an active order (#${tableSessionOrder.id}) awaiting delivery by ${tableSessionOrder.waiter}.`
+          'Maximum of 10 orders per seating reached. Ask your waiter to clear the table.'
         );
         return null;
       }
@@ -1553,6 +1959,8 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
 
       if (activeItems.length === 0) return null;
 
+      const isAddOn = Boolean(existingSession);
+      const parentOrderId = existingOrderIds[0];
       const tax = Math.floor(subtotal * 0.025) + Math.ceil(subtotal * 0.025);
       const total = subtotal + tax;
       const suffix = String(Math.floor(400 + (Date.now() % 599)));
@@ -1564,16 +1972,20 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
       const waiterPool = availableWaiters.length > 0 ? availableWaiters : WAITERS;
       const assignedWaiter =
         (tableRecord?.assignedWaiter && tableRecord.assignedWaiter.trim()) ||
+        (existingSession?.waiter && existingSession.waiter.trim()) ||
         waiterPool[tableNumInt % waiterPool.length] ||
         'Rohan Kulkarni';
       const safeNote = kitchenNote.trim().slice(0, 200);
       const safePayLabel = (payLabel.trim() || 'UPI').slice(0, 40);
+      const safePaymentStatus: PaymentStatus =
+        paymentStatus === 'pending' ? 'pending' : 'paid';
+      const nextOrderIds = [...existingOrderIds, ticketId].slice(0, 10);
 
       setSubmittingOrder(true);
       const path = `orders/${ticketId} + tableSessions/${safeTableId}`;
       try {
         const batch = writeBatch(db);
-        batch.set(doc(db, 'orders', ticketId), {
+        const orderPayload: Record<string, unknown> = {
           id: ticketId,
           tableId: safeTableId,
           table: safeTable,
@@ -1586,26 +1998,59 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
           tax,
           total,
           payLabel: safePayLabel,
+          paymentStatus: safePaymentStatus,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
-        });
+        };
+        if (isAddOn && parentOrderId) {
+          orderPayload.isAddOn = true;
+          orderPayload.parentOrderId = parentOrderId;
+        }
+        batch.set(doc(db, 'orders', ticketId), orderPayload);
 
-        batch.set(doc(db, 'tableSessions', safeTableId), {
-          tableId: safeTableId,
-          table: safeTable,
-          activeOrderId: ticketId,
-          status: 'new',
-          dispatchedToWaiter: false,
-          waiter: assignedWaiter,
-          note: safeNote,
-          items: activeItems,
-          subtotal,
-          tax,
-          total,
-          payLabel: safePayLabel,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
+        if (!existingSession) {
+          batch.set(doc(db, 'tableSessions', safeTableId), {
+            tableId: safeTableId,
+            table: safeTable,
+            activeOrderId: ticketId,
+            orderIds: [ticketId],
+            status: 'new',
+            dispatchedToWaiter: false,
+            waiter: assignedWaiter,
+            note: safeNote,
+            items: activeItems,
+            subtotal,
+            tax,
+            total,
+            payLabel: safePayLabel,
+            paymentStatus: safePaymentStatus,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        } else if (existingSession.status === 'delivered') {
+          batch.update(doc(db, 'tableSessions', safeTableId), {
+            activeOrderId: ticketId,
+            orderIds: nextOrderIds,
+            status: 'new',
+            dispatchedToWaiter: false,
+            waiter: assignedWaiter,
+            note: safeNote,
+            items: activeItems,
+            subtotal,
+            tax,
+            total,
+            payLabel: safePayLabel,
+            paymentStatus: safePaymentStatus,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          // Primary order is still cooking/ready — link this express add-on cleanly
+          batch.update(doc(db, 'tableSessions', safeTableId), {
+            orderIds: nextOrderIds,
+            updatedAt: serverTimestamp(),
+          });
+        }
 
         await batch.commit();
 
@@ -1629,6 +2074,9 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
           tax,
           total,
           payLabel: safePayLabel,
+          paymentStatus: safePaymentStatus,
+          isAddOn,
+          parentOrderId,
         };
       } catch (error) {
         try {
@@ -1681,8 +2129,30 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
         batch.update(doc(db, 'orders', orderId), orderUpdate);
 
         const matchingSession = tableSessionsById[order.tableId];
-        if (matchingSession && matchingSession.id === orderId) {
-          batch.update(doc(db, 'tableSessions', order.tableId), orderUpdate);
+        if (matchingSession) {
+          if (matchingSession.id === orderId) {
+            batch.update(doc(db, 'tableSessions', order.tableId), orderUpdate);
+          } else if (nextStatus === 'ready' && matchingSession.status !== 'ready') {
+            // Promote newly ready express add-on so table floor status highlights Ready!
+            const promotedPayload: Record<string, unknown> = {
+              activeOrderId: order.id,
+              status: 'ready',
+              dispatchedToWaiter: true,
+              waiter: order.waiter,
+              note: order.note,
+              items: order.items,
+              subtotal: order.subtotal,
+              tax: order.tax,
+              total: order.total,
+              payLabel: order.payLabel,
+              paymentStatus: order.paymentStatus ?? 'paid',
+              updatedAt: serverTimestamp(),
+            };
+            if (order.paymentCollectedBy) {
+              promotedPayload.paymentCollectedBy = order.paymentCollectedBy;
+            }
+            batch.update(doc(db, 'tableSessions', order.tableId), promotedPayload);
+          }
         }
 
         await batch.commit();
@@ -1713,11 +2183,42 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
 
         const matchingSession = tableSessionsById[order.tableId];
         if (matchingSession && matchingSession.id === orderId) {
-          batch.update(doc(db, 'tableSessions', order.tableId), {
-            status: 'delivered',
-            dispatchedToWaiter: true,
-            updatedAt: serverTimestamp(),
-          });
+          // If this table still has another pending order (e.g. main course still cooking after add-on delivered),
+          // promote that remaining pending order on the tableSession; otherwise keep session as 'delivered' (Dining).
+          const remainingPending = orders
+            .filter((o) => o.tableId === order.tableId && o.id !== orderId && o.status !== 'delivered')
+            .sort((a, b) => {
+              const rank = { ready: 0, prep: 1, new: 2, delivered: 3 };
+              return rank[a.status] - rank[b.status];
+            });
+          const nextActive = remainingPending[0];
+
+          if (nextActive) {
+            const nextPayload: Record<string, unknown> = {
+              activeOrderId: nextActive.id,
+              status: nextActive.status,
+              dispatchedToWaiter: nextActive.dispatchedToWaiter,
+              waiter: nextActive.waiter,
+              note: nextActive.note,
+              items: nextActive.items,
+              subtotal: nextActive.subtotal,
+              tax: nextActive.tax,
+              total: nextActive.total,
+              payLabel: nextActive.payLabel,
+              paymentStatus: nextActive.paymentStatus ?? 'paid',
+              updatedAt: serverTimestamp(),
+            };
+            if (nextActive.paymentCollectedBy) {
+              nextPayload.paymentCollectedBy = nextActive.paymentCollectedBy;
+            }
+            batch.update(doc(db, 'tableSessions', order.tableId), nextPayload);
+          } else {
+            batch.update(doc(db, 'tableSessions', order.tableId), {
+              status: 'delivered',
+              dispatchedToWaiter: true,
+              updatedAt: serverTimestamp(),
+            });
+          }
         }
 
         await batch.commit();
@@ -1730,6 +2231,64 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
       }
     },
     [managerAuthed, orders, tableSessionsById, waiterStaff]
+  );
+
+  const markOrderPaid = useCallback(
+    async (
+      orderId: string,
+      collectedByOverride?: string
+    ): Promise<ActionResult> => {
+      if (!waiterStaff && !managerAuthed) {
+        return { ok: false, error: 'Waiter or Manager sign-in required.' };
+      }
+      const order = orders.find((o) => o.id === orderId);
+      if (!order) {
+        return { ok: false, error: 'Order not found.' };
+      }
+      if (order.paymentStatus !== 'pending') {
+        return { ok: true };
+      }
+
+      const collector = (
+        collectedByOverride ||
+        waiterStaff?.name ||
+        managerUsername ||
+        'Manager'
+      )
+        .trim()
+        .slice(0, 64);
+      const paidUpdate = {
+        paymentStatus: 'paid' as const,
+        paymentCollectedBy: collector || 'Staff',
+        payLabel: 'COD · Paid (Cash)',
+        updatedAt: serverTimestamp(),
+      };
+      const path = `orders/${orderId}`;
+      try {
+        const batch = writeBatch(db);
+        batch.update(doc(db, 'orders', orderId), paidUpdate);
+
+        const matchingSession = tableSessionsById[order.tableId];
+        if (
+          matchingSession &&
+          matchingSession.id === orderId &&
+          matchingSession.paymentStatus === 'pending'
+        ) {
+          batch.update(doc(db, 'tableSessions', order.tableId), paidUpdate);
+        }
+
+        await batch.commit();
+        return { ok: true };
+      } catch (error) {
+        try {
+          handleFirestoreError(error, OperationType.UPDATE, path);
+        } catch (wrapped) {
+          setFatalError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+        }
+        return { ok: false, error: 'Could not update payment status.' };
+      }
+    },
+    [managerAuthed, managerUsername, orders, tableSessionsById, waiterStaff]
   );
 
   const toggleDishStock = useCallback(
@@ -1858,6 +2417,7 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
           tableId: sample.tableId,
           table: sample.table,
           activeOrderId: sample.id,
+          orderIds: [sample.id],
           status: 'new',
           dispatchedToWaiter: false,
           waiter: sample.waiter,
@@ -1931,6 +2491,9 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
     requestedTableLabel,
     removedDefaultDishCount,
     managerAuthed,
+    managerUsername,
+    managerAuthMode,
+    managerAuthBusy,
     kitchenStaff,
     kitchenAuthBusy,
     kitchenAuthError,
@@ -1944,6 +2507,7 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
     submittingOrder,
     orderError,
     loginManager,
+    setupManager,
     logoutManager,
     loginKitchenStaff,
     logoutKitchenStaff,
@@ -1964,6 +2528,8 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
     toggleTableStatus,
     assignTableWaiter,
     toggleWaiterTable,
+    markTableSeated,
+    clearTableOccupancy,
     removeTable,
     setActiveTable,
     adjustCartItem,
@@ -1971,6 +2537,7 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
     placeOrder,
     advanceOrderStatus,
     markOrderDelivered,
+    markOrderPaid,
     toggleDishStock,
     seedSampleOrders,
     clearShiftOrders,
@@ -1979,7 +2546,10 @@ export const KatsuProvider: React.FC<{ children: React.ReactNode }> = ({
     cartCgst: cartStats.cgst,
     cartSgst: cartStats.sgst,
     cartTotal: cartStats.total,
-    activeTableOrder: tableSessionOrder,
+    activeTableOrder,
+    activeTableOrders,
+    hasActiveTableSession,
+    canAddToActiveOrder,
     isTableOrderPending,
     tableSessionsById,
   };

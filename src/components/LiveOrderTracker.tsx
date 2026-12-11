@@ -40,6 +40,7 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
   onStartNewOrder,
 }) => {
   const currentStep = STATUS_INDEX[order.status];
+  const isCodPending = order.paymentStatus === 'pending';
 
   const statusMeta: Record<
     OrderStatus,
@@ -53,7 +54,9 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
   > = {
     new: {
       headline: 'Order Sent to Kitchen',
-      message: `Payment confirmed. Waiting for the chef to accept your order for ${order.table}.`,
+      message: isCodPending
+        ? `Order placed (Cash on Delivery). Waiting for the chef — ₹${order.total.toLocaleString('en-IN')} cash due at ${order.table}.`
+        : `Payment confirmed. Waiting for the chef to accept your order for ${order.table}.`,
       eta: '~12 min',
       icon: 'receipt_long',
       badgeClass: 'bg-light-surface-container text-light-primary',
@@ -106,12 +109,37 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
             </span>
           </div>
           <div className="min-w-0">
-            <h2
-              id={`live-order-heading-${order.id}`}
-              className="font-headline text-xl font-bold text-light-on-surface leading-tight"
-            >
-              {meta.headline}
-            </h2>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2
+                id={`live-order-heading-${order.id}`}
+                className="font-headline text-xl font-bold text-light-on-surface leading-tight"
+              >
+                {meta.headline}
+              </h2>
+              {order.isAddOn && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-900 font-body text-[11px] font-bold uppercase tracking-wide">
+                  <span className="material-symbols-outlined text-xs" aria-hidden="true">
+                    bolt
+                  </span>
+                  Express Add-On
+                </span>
+              )}
+              {isCodPending ? (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-900 font-body text-[11px] font-bold uppercase tracking-wide">
+                  <span className="material-symbols-outlined text-xs" aria-hidden="true">
+                    payments
+                  </span>
+                  COD · Payment Pending
+                </span>
+              ) : order.paymentCollectedBy ? (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-100 border border-emerald-300 text-emerald-900 font-body text-[11px] font-bold uppercase tracking-wide">
+                  <span className="material-symbols-outlined text-xs" aria-hidden="true">
+                    check_circle
+                  </span>
+                  COD Paid
+                </span>
+              ) : null}
+            </div>
             <p className="font-body text-xs text-light-on-surface-variant text-pretty mt-0.5">
               {meta.message}
             </p>
@@ -196,15 +224,35 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
                 </p>
               </div>
             </div>
-            <span className="font-mono text-sm font-semibold text-success tabular-nums shrink-0">
-              ₹{order.total.toLocaleString('en-IN')}
+            <span
+              className={`font-mono text-sm font-semibold tabular-nums shrink-0 ${
+                isCodPending ? 'text-amber-800' : 'text-success'
+              }`}
+            >
+              {isCodPending
+                ? `₹${order.total.toLocaleString('en-IN')} due`
+                : `₹${order.total.toLocaleString('en-IN')}`}
             </span>
           </div>
 
-          <div className="rounded bg-light-surface-container-low border border-light-outline-variant p-3 flex flex-col justify-center gap-0.5">
+          <div
+            className={`rounded border p-3 flex flex-col justify-center gap-0.5 ${
+              isCodPending
+                ? 'bg-amber-50/70 border-amber-300'
+                : 'bg-light-surface-container-low border-light-outline-variant'
+            }`}
+          >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-body text-xs font-semibold text-light-on-surface">
-                {totalDishCount} {totalDishCount === 1 ? 'dish' : 'dishes'} paid
+              <span
+                className={`font-body text-xs font-semibold ${
+                  isCodPending ? 'text-amber-950' : 'text-light-on-surface'
+                }`}
+              >
+                {isCodPending
+                  ? `${totalDishCount} ${totalDishCount === 1 ? 'dish' : 'dishes'} · Payment Pending`
+                  : order.paymentCollectedBy
+                    ? `${totalDishCount} ${totalDishCount === 1 ? 'dish' : 'dishes'} paid · Collected by ${order.paymentCollectedBy}`
+                    : `${totalDishCount} ${totalDishCount === 1 ? 'dish' : 'dishes'} paid`}
               </span>
               <span className="font-mono text-[11px] text-light-on-surface-variant truncate">
                 {order.payLabel}
@@ -268,14 +316,20 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
                 Subtotal ₹{order.subtotal.toLocaleString('en-IN')} + GST ₹
                 {order.tax.toLocaleString('en-IN')}
               </span>
-              <span className="font-mono text-sm font-semibold text-light-on-surface tabular-nums">
-                Paid ₹{order.total.toLocaleString('en-IN')}
+              <span
+                className={`font-mono text-sm font-semibold tabular-nums ${
+                  isCodPending ? 'text-amber-800' : 'text-light-on-surface'
+                }`}
+              >
+                {isCodPending
+                  ? `Cash Due (COD) ₹${order.total.toLocaleString('en-IN')}`
+                  : `Paid ₹${order.total.toLocaleString('en-IN')}`}
               </span>
             </div>
           </div>
         )}
 
-        {/* QR Table Lock Footer (Pending) vs Unlocked Footer (Delivered by Waiter) */}
+        {/* QR Table Live Footer */}
         {order.status !== 'delivered' ? (
           <div className="pt-2.5 border-t border-light-outline-variant flex items-start gap-2">
             <span
@@ -286,19 +340,20 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
             </span>
             <p className="font-body text-xs text-light-on-surface-variant text-pretty">
               Anyone scanning <strong className="text-light-on-surface">{order.table}</strong>&apos;s
-              QR code sees this exact live order. Once{' '}
-              <strong className="text-light-on-surface">{order.waiter}</strong> serves your food
-              and marks it delivered, {order.table} automatically opens for new orders.
+              QR code sees this live status. Forgot a drink or starter? Add extra items anytime —
+              they fire to the kitchen right away.
             </p>
           </div>
         ) : (
           <div className="pt-2.5 border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-success">
+            <div className={`flex items-center gap-1.5 ${isCodPending ? 'text-amber-800' : 'text-success'}`}>
               <span className="material-symbols-outlined text-base shrink-0" aria-hidden="true">
-                verified
+                {isCodPending ? 'payments' : 'verified'}
               </span>
               <span className="font-body text-xs font-semibold">
-                Marked delivered by {order.waiter} · {order.table} is open for a new order
+                {isCodPending
+                  ? `Served by ${order.waiter} · ₹${order.total.toLocaleString('en-IN')} COD cash due at table`
+                  : `Served by ${order.waiter} · Enjoy your meal! Add more items anytime while dining.`}
               </span>
             </div>
             {onStartNewOrder && (
@@ -307,7 +362,7 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
                 onClick={onStartNewOrder}
                 className="px-3.5 py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-body text-xs font-semibold transition-colors cursor-pointer shrink-0"
               >
-                Start New Order
+                Add More Items
               </button>
             )}
           </div>

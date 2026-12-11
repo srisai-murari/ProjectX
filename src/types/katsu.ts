@@ -15,7 +15,9 @@ export interface MenuCategory {
 
 export type OrderStatus = 'new' | 'prep' | 'ready' | 'delivered';
 
-export type PaymentMethod = 'upi-apps' | 'upi-id' | 'card';
+export type PaymentMethod = 'upi-apps' | 'upi-id' | 'card' | 'cod';
+
+export type PaymentStatus = 'paid' | 'pending';
 
 export type UpiApp = 'GPay' | 'PhonePe' | 'Paytm';
 
@@ -77,9 +79,22 @@ export interface KitchenOrder {
   tax: number;
   total: number;
   payLabel: string;
+  paymentStatus?: PaymentStatus;
+  paymentCollectedBy?: string;
+  isAddOn?: boolean;
+  parentOrderId?: string;
+  orderIds?: string[];
 }
 
 export type TableStatus = 'active' | 'out_of_order';
+
+export type TableOccupancyState =
+  | 'open'
+  | 'seated'
+  | 'preparing'
+  | 'ready'
+  | 'dining'
+  | 'out_of_order';
 
 export interface RestaurantTable {
   id: string;
@@ -87,6 +102,7 @@ export interface RestaurantTable {
   label: string;
   status: TableStatus;
   assignedWaiter?: string;
+  seated?: boolean;
 }
 
 export interface NewMenuItemInput {

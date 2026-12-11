@@ -18,7 +18,10 @@ export const KitchenDisplayScreen: React.FC = () => {
   );
 
   const newOrders = useMemo(
-    () => state.orders.filter((o) => o.status === 'new'),
+    () =>
+      state.orders
+        .filter((o) => o.status === 'new')
+        .sort((a, b) => Number(Boolean(b.isAddOn)) - Number(Boolean(a.isAddOn))),
     [state.orders]
   );
   const prepOrders = useMemo(
@@ -38,29 +41,48 @@ export const KitchenDisplayScreen: React.FC = () => {
     return (
       <article
         key={order.id}
-        className="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-4 shadow-sm flex flex-col gap-2.5"
+        className={`rounded-md bg-light-surface-container-lowest border p-4 shadow-sm flex flex-col gap-2.5 ${
+          order.isAddOn
+            ? 'border-amber-400 border-l-4 border-l-amber-500'
+            : 'border-light-outline-variant'
+        }`}
       >
         <header className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="px-2 py-1 rounded bg-light-surface-container text-light-on-surface font-mono text-base font-semibold tabular-nums">
               {order.table}
             </span>
+            {order.isAddOn && (
+              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-body text-[11px] font-bold uppercase tracking-wide">
+                <span className="material-symbols-outlined text-xs" aria-hidden="true">
+                  bolt
+                </span>
+                <span>Add-On</span>
+              </span>
+            )}
             <span className="font-mono text-[13px] font-semibold text-light-on-surface-variant tabular-nums">
               #{order.id}
             </span>
           </div>
-          <span className="font-body text-xs text-light-on-surface-variant tabular-nums">
+          <span className="font-body text-xs text-light-on-surface-variant tabular-nums shrink-0">
             {order.elapsedLabel}
           </span>
         </header>
 
-        <div className="font-body text-xs text-light-on-surface-variant flex items-center gap-1.5">
-          <span className="material-symbols-outlined text-sm text-light-primary" aria-hidden="true">
-            person
+        <div className="font-body text-xs text-light-on-surface-variant flex items-center justify-between gap-2 flex-wrap">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="material-symbols-outlined text-sm text-light-primary" aria-hidden="true">
+              person
+            </span>
+            <span>
+              Server: <strong className="text-light-on-surface">{order.waiter}</strong>
+            </span>
           </span>
-          <span>
-            Server: <strong className="text-light-on-surface">{order.waiter}</strong>
-          </span>
+          {order.isAddOn && order.parentOrderId && (
+            <span className="font-mono text-[11px] text-amber-800">
+              Express add-on · #{order.parentOrderId}
+            </span>
+          )}
         </div>
 
         <ul className="flex flex-col">
