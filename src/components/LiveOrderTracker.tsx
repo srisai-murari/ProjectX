@@ -117,7 +117,7 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
                 {meta.headline}
               </h2>
               {order.isAddOn && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-900 font-body text-[11px] font-bold uppercase tracking-wide">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/70 text-amber-900 dark:text-amber-200 font-body text-[11px] font-bold uppercase tracking-wide">
                   <span className="material-symbols-outlined text-xs" aria-hidden="true">
                     bolt
                   </span>
@@ -125,14 +125,14 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
                 </span>
               )}
               {isCodPending ? (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-900 font-body text-[11px] font-bold uppercase tracking-wide">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/70 text-amber-900 dark:text-amber-200 font-body text-[11px] font-bold uppercase tracking-wide">
                   <span className="material-symbols-outlined text-xs" aria-hidden="true">
                     payments
                   </span>
                   COD · Payment Pending
                 </span>
               ) : order.paymentCollectedBy ? (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-100 border border-emerald-300 text-emerald-900 font-body text-[11px] font-bold uppercase tracking-wide">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700/70 text-emerald-900 dark:text-emerald-200 font-body text-[11px] font-bold uppercase tracking-wide">
                   <span className="material-symbols-outlined text-xs" aria-hidden="true">
                     check_circle
                   </span>
@@ -226,7 +226,7 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
             </div>
             <span
               className={`font-mono text-sm font-semibold tabular-nums shrink-0 ${
-                isCodPending ? 'text-amber-800' : 'text-success'
+                isCodPending ? 'text-amber-800 dark:text-amber-300' : 'text-success'
               }`}
             >
               {isCodPending
@@ -238,14 +238,14 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
           <div
             className={`rounded border p-3 flex flex-col justify-center gap-0.5 ${
               isCodPending
-                ? 'bg-amber-50/70 border-amber-300'
+                ? 'bg-amber-50/70 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700/70'
                 : 'bg-light-surface-container-low border-light-outline-variant'
             }`}
           >
             <div className="flex items-center justify-between gap-2">
               <span
                 className={`font-body text-xs font-semibold ${
-                  isCodPending ? 'text-amber-950' : 'text-light-on-surface'
+                  isCodPending ? 'text-amber-950 dark:text-amber-100' : 'text-light-on-surface'
                 }`}
               >
                 {isCodPending
@@ -318,7 +318,7 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
               </span>
               <span
                 className={`font-mono text-sm font-semibold tabular-nums ${
-                  isCodPending ? 'text-amber-800' : 'text-light-on-surface'
+                  isCodPending ? 'text-amber-800 dark:text-amber-300' : 'text-light-on-surface'
                 }`}
               >
                 {isCodPending
@@ -346,7 +346,11 @@ export const LiveOrderTracker: React.FC<LiveOrderTrackerProps> = ({
           </div>
         ) : (
           <div className="pt-2.5 border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-2">
-            <div className={`flex items-center gap-1.5 ${isCodPending ? 'text-amber-800' : 'text-success'}`}>
+            <div
+              className={`flex items-center gap-1.5 ${
+                isCodPending ? 'text-amber-800 dark:text-amber-300' : 'text-success'
+              }`}
+            >
               <span className="material-symbols-outlined text-base shrink-0" aria-hidden="true">
                 {isCodPending ? 'payments' : 'verified'}
               </span>

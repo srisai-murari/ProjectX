@@ -11,6 +11,7 @@ import {
   useSearchParams,
 } from 'react-router-dom';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { ThemeProvider } from './context/ThemeContext';
 import {
   KatsuProvider,
   parseTableQueryParam,
@@ -61,11 +62,13 @@ const AppShell: React.FC = () => {
 export default function App() {
   return (
     <ErrorBoundary>
-      <BrowserRouter>
-        <KatsuProvider>
-          <AppShell />
-        </KatsuProvider>
-      </BrowserRouter>
+      <ThemeProvider>
+        <BrowserRouter>
+          <KatsuProvider>
+            <AppShell />
+          </KatsuProvider>
+        </BrowserRouter>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }

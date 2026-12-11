@@ -53,7 +53,7 @@ export const KitchenDisplayScreen: React.FC = () => {
               {order.table}
             </span>
             {order.isAddOn && (
-              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-body text-[11px] font-bold uppercase tracking-wide">
+              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/70 text-amber-900 dark:text-amber-200 font-body text-[11px] font-bold uppercase tracking-wide">
                 <span className="material-symbols-outlined text-xs" aria-hidden="true">
                   bolt
                 </span>
@@ -79,7 +79,7 @@ export const KitchenDisplayScreen: React.FC = () => {
             </span>
           </span>
           {order.isAddOn && order.parentOrderId && (
-            <span className="font-mono text-[11px] text-amber-800">
+            <span className="font-mono text-[11px] text-amber-800 dark:text-amber-300">
               Express add-on · #{order.parentOrderId}
             </span>
           )}

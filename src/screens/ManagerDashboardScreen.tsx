@@ -782,7 +782,7 @@ export const ManagerDashboardScreen: React.FC = () => {
                 <span className="font-body text-xs text-success tabular-nums">
                   ₹{collectedSales.toLocaleString('en-IN')} collected ({totalPaidOrders} paid)
                 </span>
-                <span className="font-body text-xs font-semibold text-amber-800 tabular-nums">
+                <span className="font-body text-xs font-semibold text-amber-800 dark:text-amber-300 tabular-nums">
                   ₹{pendingCodTotal.toLocaleString('en-IN')} COD pending ({pendingCodOrders.length}{' '}
                   unpaid)
                 </span>
@@ -828,7 +828,7 @@ export const ManagerDashboardScreen: React.FC = () => {
             aria-labelledby="manager-cod-heading"
             className={`rounded-lg p-4 md:p-5 flex flex-col gap-3.5 ${
               pendingCodOrders.length > 0
-                ? 'bg-amber-50/95 border-2 border-amber-400'
+                ? 'bg-amber-50/95 dark:bg-amber-950/45 border-2 border-amber-400 dark:border-amber-600/80'
                 : 'bg-light-surface-container-lowest border border-light-outline-variant'
             }`}
           >
@@ -849,7 +849,9 @@ export const ManagerDashboardScreen: React.FC = () => {
                   <h2
                     id="manager-cod-heading"
                     className={`font-headline text-xl font-bold leading-tight ${
-                      pendingCodOrders.length > 0 ? 'text-amber-950' : 'text-light-on-surface'
+                      pendingCodOrders.length > 0
+                        ? 'text-amber-950 dark:text-amber-100'
+                        : 'text-light-on-surface'
                     }`}
                   >
                     {pendingCodOrders.length > 0
@@ -858,7 +860,9 @@ export const ManagerDashboardScreen: React.FC = () => {
                   </h2>
                   <p
                     className={`font-body text-xs ${
-                      pendingCodOrders.length > 0 ? 'text-amber-900' : 'text-light-on-surface-variant'
+                      pendingCodOrders.length > 0
+                        ? 'text-amber-900 dark:text-amber-200/90'
+                        : 'text-light-on-surface-variant'
                     }`}
                   >
                     {pendingCodOrders.length > 0
@@ -869,7 +873,7 @@ export const ManagerDashboardScreen: React.FC = () => {
               </div>
 
               {pendingCodOrders.length > 0 && (
-                <span className="px-3 py-1 rounded bg-amber-200/80 border border-amber-400 font-mono text-sm font-bold text-amber-950 tabular-nums shrink-0">
+                <span className="px-3 py-1 rounded bg-amber-200/80 dark:bg-amber-900/60 border border-amber-400 dark:border-amber-600 font-mono text-sm font-bold text-amber-950 dark:text-amber-100 tabular-nums shrink-0">
                   ₹{pendingCodTotal.toLocaleString('en-IN')} Unpaid
                 </span>
               )}
@@ -881,7 +885,7 @@ export const ManagerDashboardScreen: React.FC = () => {
                 className={`rounded px-3 py-2 font-body text-xs font-medium border flex items-center justify-between gap-2 ${
                   codFeedback.type === 'error'
                     ? 'bg-light-surface-container border-light-primary text-light-primary'
-                    : 'bg-white border-emerald-300 text-emerald-900'
+                    : 'bg-white dark:bg-emerald-950/45 border-emerald-300 dark:border-emerald-700/70 text-emerald-900 dark:text-emerald-200'
                 }`}
               >
                 <span>{codFeedback.text}</span>
@@ -911,7 +915,7 @@ export const ManagerDashboardScreen: React.FC = () => {
                   return (
                     <div
                       key={order.id}
-                      className="rounded-md bg-white border border-amber-300 p-3 flex items-center justify-between gap-3"
+                      className="rounded-md bg-white dark:bg-light-surface-container-lowest border border-amber-300 dark:border-amber-700/70 p-3 flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0 flex flex-col gap-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
@@ -925,14 +929,14 @@ export const ManagerDashboardScreen: React.FC = () => {
                             {statusLabel}
                           </span>
                           {order.isAddOn && (
-                            <span className="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 font-body text-[10px] font-bold text-amber-900">
+                            <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/70 font-body text-[10px] font-bold text-amber-900 dark:text-amber-200">
                               Add-On
                             </span>
                           )}
                         </div>
                         <p className="font-body text-xs text-light-on-surface-variant truncate">
                           Waiter: <strong className="text-light-on-surface">{order.waiter}</strong> ·{' '}
-                          <span className="font-mono font-bold text-amber-900 tabular-nums">
+                          <span className="font-mono font-bold text-amber-900 dark:text-amber-300 tabular-nums">
                             ₹{order.total.toLocaleString('en-IN')} due
                           </span>
                         </p>
@@ -1361,7 +1365,7 @@ export const ManagerDashboardScreen: React.FC = () => {
                       key={tbl.table}
                       className={`h-full rounded-md border p-4 flex flex-col justify-between gap-2 ${
                         tbl.pendingCodAmount > 0
-                          ? 'bg-amber-50/70 border-amber-400'
+                          ? 'bg-amber-50/70 dark:bg-amber-950/40 border-amber-400 dark:border-amber-600/80'
                           : 'bg-light-surface-container-lowest border-light-outline-variant'
                       }`}
                     >
@@ -1376,7 +1380,7 @@ export const ManagerDashboardScreen: React.FC = () => {
                         </span>
                       </div>
                       {tbl.pendingCodAmount > 0 && (
-                        <span className="inline-flex items-center gap-1 self-start px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 font-mono text-[10px] font-bold text-amber-950 tabular-nums">
+                        <span className="inline-flex items-center gap-1 self-start px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/70 font-mono text-[10px] font-bold text-amber-950 dark:text-amber-200 tabular-nums">
                           COD Unpaid · ₹{tbl.pendingCodAmount.toLocaleString('en-IN')}
                         </span>
                       )}
@@ -1927,11 +1931,11 @@ export const ManagerDashboardScreen: React.FC = () => {
                   : occupancy === 'ready'
                     ? 'bg-success text-on-success'
                     : occupancy === 'preparing'
-                      ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                      ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700/70'
                       : occupancy === 'dining'
-                        ? 'bg-sky-100 text-sky-900 border border-sky-300'
+                        ? 'bg-sky-100 dark:bg-sky-950/60 text-sky-900 dark:text-sky-200 border border-sky-300 dark:border-sky-700/70'
                         : occupancy === 'seated'
-                          ? 'bg-orange-100 text-orange-900 border border-orange-300'
+                          ? 'bg-orange-100 dark:bg-orange-950/60 text-orange-900 dark:text-orange-200 border border-orange-300 dark:border-orange-700/70'
                           : 'bg-light-surface-container text-success';
 
               const statusBadgeLabel =
@@ -1954,7 +1958,7 @@ export const ManagerDashboardScreen: React.FC = () => {
                     isOutOfOrder
                       ? 'bg-light-surface-container-low border-light-outline-variant opacity-80'
                       : tableUnpaidTotal > 0
-                        ? 'bg-amber-50/75 border-amber-400'
+                        ? 'bg-amber-50/75 dark:bg-amber-950/40 border-amber-400 dark:border-amber-600/80'
                         : 'bg-light-surface-container-lowest border-light-outline-variant'
                   }`}
                 >
@@ -1970,7 +1974,7 @@ export const ManagerDashboardScreen: React.FC = () => {
                   </div>
 
                   {tableUnpaidTotal > 0 && (
-                    <div className="rounded bg-amber-100 border border-amber-300 px-2 py-1 flex items-center justify-between gap-1 text-amber-950">
+                    <div className="rounded bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/70 px-2 py-1 flex items-center justify-between gap-1 text-amber-950 dark:text-amber-200">
                       <span className="inline-flex items-center gap-1 font-body text-[11px] font-bold">
                         <span className="material-symbols-outlined text-xs" aria-hidden="true">
                           payments
@@ -2022,7 +2026,7 @@ export const ManagerDashboardScreen: React.FC = () => {
                         onClick={() => void handleSeatTable(tbl.id, tbl.label)}
                         className="w-full inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container font-body text-xs font-semibold text-light-on-surface transition-colors cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-sm text-amber-700" aria-hidden="true">
+                        <span className="material-symbols-outlined text-sm text-amber-700 dark:text-amber-300" aria-hidden="true">
                           event_seat
                         </span>
                         <span>Seat Guests</span>

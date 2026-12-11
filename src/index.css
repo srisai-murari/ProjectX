@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --color-success: #1E7A46;
@@ -57,11 +58,57 @@
   --spacing-page-margin: 16px;
 }
 
+.dark {
+  color-scheme: dark;
+
+  --color-success: #258F54;
+  --color-on-success: #FFFFFF;
+  --color-warning: #E5922E;
+  --color-on-warning: #1A120B;
+
+  --color-light-primary: #D44030;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-container: #B93224;
+  --color-light-on-primary-container: #FFDAD4;
+  --color-light-secondary: #E39B8F;
+  --color-light-on-secondary: #2B1310;
+  --color-light-secondary-container: #5E2B23;
+  --color-light-on-secondary-container: #FFDAD4;
+  --color-light-tertiary: #7CC7F5;
+  --color-light-on-tertiary: #00293F;
+  --color-light-tertiary-container: #004A6E;
+  --color-light-on-tertiary-container: #C7E4FF;
+  --color-light-error: #F2685B;
+  --color-light-on-error: #2B0B09;
+  --color-light-error-container: #631612;
+  --color-light-on-error-container: #FFDAD6;
+
+  --color-light-background: #14100F;
+  --color-light-on-background: #F6ECE9;
+  --color-light-surface: #14100F;
+  --color-light-surface-dim: #0E0B0A;
+  --color-light-surface-bright: #241D1B;
+  --color-light-surface-container-lowest: #1C1615;
+  --color-light-surface-container-low: #231B1A;
+  --color-light-surface-container: #2B211F;
+  --color-light-surface-container-high: #352926;
+  --color-light-surface-container-highest: #40322F;
+  --color-light-on-surface: #F6ECE9;
+  --color-light-surface-variant: #382A27;
+  --color-light-on-surface-variant: #C7B3AE;
+  --color-light-outline: #8D746F;
+  --color-light-outline-variant: #3E2F2C;
+  --color-light-inverse-surface: #2B211F;
+  --color-light-inverse-on-surface: #FAF0ED;
+  --color-light-inverse-primary: #FF9C8E;
+}
+
 @layer base {
   body {
     background-color: var(--color-light-surface);
     color: var(--color-light-on-surface);
     font-family: var(--font-body);
+    transition: background-color 150ms ease, color 150ms ease;
   }
 }
 

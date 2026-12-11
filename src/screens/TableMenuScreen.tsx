@@ -165,7 +165,7 @@ export const TableMenuScreen: React.FC = () => {
                     .toLocaleString('en-IN')}
                 </span>
                 {sortedOrdersToTrack.some((o) => o.paymentStatus === 'pending') && (
-                  <span className="px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-900 font-bold">
+                  <span className="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/70 text-amber-900 dark:text-amber-200 font-bold">
                     ₹
                     {sortedOrdersToTrack
                       .reduce(
@@ -194,7 +194,7 @@ export const TableMenuScreen: React.FC = () => {
               className="pt-4 border-t border-light-outline-variant flex flex-col gap-4"
             >
               <div className="rounded-lg bg-light-surface-container-low border border-light-outline-variant p-4 flex items-start gap-3">
-                <div className="w-9 h-9 rounded-full bg-amber-100 border border-amber-300 text-amber-900 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-full bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/70 text-amber-900 dark:text-amber-200 flex items-center justify-center shrink-0">
                   <span className="material-symbols-outlined text-lg" aria-hidden="true">
                     bolt
                   </span>
@@ -473,14 +473,14 @@ export const TableMenuScreen: React.FC = () => {
             <div
               className={`rounded-lg border px-4 py-3 flex flex-wrap items-center justify-between gap-3 ${
                 seatingPendingCod > 0
-                  ? 'bg-amber-50/90 border-amber-300'
+                  ? 'bg-amber-50/90 dark:bg-amber-950/45 border-amber-300 dark:border-amber-700/70'
                   : 'bg-light-surface-container-low border-light-outline-variant'
               }`}
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <span
                   className={`material-symbols-outlined text-xl shrink-0 ${
-                    seatingPendingCod > 0 ? 'text-amber-700' : 'text-success'
+                    seatingPendingCod > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-success'
                   }`}
                   aria-hidden="true"
                 >
@@ -765,7 +765,7 @@ export const TableMenuScreen: React.FC = () => {
                         isOutOfOrder
                           ? 'bg-light-surface-container-low border-light-outline-variant opacity-55 cursor-not-allowed'
                           : isOccupied
-                            ? 'bg-amber-50/70 border-amber-300 cursor-not-allowed'
+                            ? 'bg-amber-50/70 dark:bg-amber-950/35 border-amber-300 dark:border-amber-700/60 cursor-not-allowed'
                             : 'bg-light-surface-container-low border-light-outline-variant hover:border-light-primary hover:bg-light-surface-container cursor-pointer'
                       }`}
                     >
@@ -777,7 +777,7 @@ export const TableMenuScreen: React.FC = () => {
                           isOutOfOrder
                             ? 'text-light-primary'
                             : isOccupied
-                              ? 'text-amber-800'
+                              ? 'text-amber-800 dark:text-amber-300'
                               : 'text-success'
                         }`}
                       >

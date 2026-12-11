@@ -431,18 +431,18 @@ export const CheckoutScreen: React.FC = () => {
         <>
           <main className="flex-1 px-4 md:px-6 pt-4 pb-32 flex flex-col gap-6">
             {hasActiveTableSession && activeTableOrder && (
-              <div className="rounded-lg bg-amber-50/80 border border-amber-300 px-4 py-3 flex items-start gap-3">
+              <div className="rounded-lg bg-amber-50/80 dark:bg-amber-950/45 border border-amber-300 dark:border-amber-700/70 px-4 py-3 flex items-start gap-3">
                 <span
-                  className="material-symbols-outlined text-lg text-amber-800 shrink-0 mt-0.5"
+                  className="material-symbols-outlined text-lg text-amber-800 dark:text-amber-300 shrink-0 mt-0.5"
                   aria-hidden="true"
                 >
                   bolt
                 </span>
                 <div className="min-w-0">
-                  <p className="font-body text-sm font-semibold text-amber-950">
+                  <p className="font-body text-sm font-semibold text-amber-950 dark:text-amber-100">
                     Express Add-On for {state.activeTable}
                   </p>
-                  <p className="font-body text-xs text-amber-900 mt-0.5 text-pretty">
+                  <p className="font-body text-xs text-amber-900 dark:text-amber-200/90 mt-0.5 text-pretty">
                     Linked to your current seating (#{activeTableOrder.id}). Once confirmed, these
                     items go straight to the kitchen as a priority add-on so fast items arrive right
                     away.
@@ -632,7 +632,7 @@ export const CheckoutScreen: React.FC = () => {
                   <span className="inline-flex items-center gap-1 font-body text-xs font-medium text-light-on-surface-variant shrink-0">
                     <span
                       className={`material-symbols-outlined text-sm ${
-                        method === 'cod' ? 'text-amber-700' : 'text-success'
+                        method === 'cod' ? 'text-amber-700 dark:text-amber-300' : 'text-success'
                       }`}
                       aria-hidden="true"
                     >
@@ -1049,7 +1049,7 @@ export const CheckoutScreen: React.FC = () => {
                             <span className="font-body text-base font-semibold text-light-on-surface">
                               Cash on Delivery (COD)
                             </span>
-                            <span className="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 font-body text-[10px] font-bold uppercase tracking-wide text-amber-900">
+                            <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/70 font-body text-[10px] font-bold uppercase tracking-wide text-amber-900 dark:text-amber-200">
                               Pay at Table
                             </span>
                           </div>
@@ -1073,14 +1073,14 @@ export const CheckoutScreen: React.FC = () => {
                     </button>
 
                     {method === 'cod' && (
-                      <div className="rounded bg-amber-50/80 border border-amber-300 px-3 py-2.5 flex items-start gap-2">
+                      <div className="rounded bg-amber-50/80 dark:bg-amber-950/45 border border-amber-300 dark:border-amber-700/70 px-3 py-2.5 flex items-start gap-2">
                         <span
-                          className="material-symbols-outlined text-base text-amber-800 shrink-0 mt-0.5"
+                          className="material-symbols-outlined text-base text-amber-800 dark:text-amber-300 shrink-0 mt-0.5"
                           aria-hidden="true"
                         >
                           info
                         </span>
-                        <p className="font-body text-xs text-amber-950 text-pretty leading-relaxed">
+                        <p className="font-body text-xs text-amber-950 dark:text-amber-100 text-pretty leading-relaxed">
                           Kitchen starts preparing right away. Your waiter and manager will receive
                           a <strong>Payment Pending</strong> alert to collect{' '}
                           <strong className="font-mono tabular-nums">
@@ -1153,19 +1153,19 @@ export const CheckoutScreen: React.FC = () => {
       ) : (
         <main className="flex-1 max-w-2xl mx-auto w-full px-4 md:px-6 py-8 flex flex-col gap-6">
           {liveOrderToShow.paymentStatus === 'pending' ? (
-            <div className="rounded-lg bg-amber-50/90 border border-amber-300 p-4 flex items-center gap-3">
+            <div className="rounded-lg bg-amber-50/90 dark:bg-amber-950/45 border border-amber-300 dark:border-amber-700/70 p-4 flex items-center gap-3">
               <div className="w-11 h-11 rounded-full bg-amber-600 text-white flex items-center justify-center shrink-0">
                 <span className="material-symbols-outlined text-2xl" aria-hidden="true">
                   payments
                 </span>
               </div>
               <div className="min-w-0">
-                <h2 className="font-headline text-xl font-bold text-amber-950">
+                <h2 className="font-headline text-xl font-bold text-amber-950 dark:text-amber-100">
                   {liveOrderToShow.status === 'delivered'
                     ? 'Delivered · Payment Pending (COD)'
                     : 'Order Placed · Payment Pending (COD)'}
                 </h2>
-                <p className="font-body text-xs text-amber-900">
+                <p className="font-body text-xs text-amber-900 dark:text-amber-200/90">
                   <span className="font-mono font-semibold tabular-nums">
                     ₹{liveOrderToShow.total.toLocaleString('en-IN')}
                   </span>{' '}
@@ -1212,7 +1212,7 @@ export const CheckoutScreen: React.FC = () => {
                   Total ₹{combinedLiveTotal.toLocaleString('en-IN')}
                 </span>
                 {combinedPendingCodTotal > 0 && (
-                  <span className="px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-900 font-bold">
+                  <span className="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/70 text-amber-900 dark:text-amber-200 font-bold">
                     ₹{combinedPendingCodTotal.toLocaleString('en-IN')} COD due
                   </span>
                 )}

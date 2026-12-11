@@ -327,15 +327,15 @@ export const WaiterQueueScreen: React.FC = () => {
                   occupancy === 'out_of_order'
                     ? 'bg-light-surface-container-low border-light-outline-variant opacity-60'
                     : tableUnpaidTotal > 0
-                      ? 'bg-amber-50/90 border-amber-400'
+                      ? 'bg-amber-50/90 dark:bg-amber-950/45 border-amber-400 dark:border-amber-600/80'
                       : occupancy === 'ready'
-                        ? 'bg-emerald-50 border-success'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/40 border-success'
                         : occupancy === 'preparing'
-                          ? 'bg-amber-50/70 border-amber-300'
+                          ? 'bg-amber-50/70 dark:bg-amber-950/35 border-amber-300 dark:border-amber-700/70'
                           : occupancy === 'dining'
-                            ? 'bg-sky-50/80 border-sky-300'
+                            ? 'bg-sky-50/80 dark:bg-sky-950/40 border-sky-300 dark:border-sky-700/70'
                             : occupancy === 'seated'
-                              ? 'bg-orange-50/70 border-orange-300'
+                              ? 'bg-orange-50/70 dark:bg-orange-950/40 border-orange-300 dark:border-orange-700/70'
                               : 'bg-light-surface-container-low border-light-outline-variant';
 
                 const statusLabel =
@@ -357,11 +357,11 @@ export const WaiterQueueScreen: React.FC = () => {
                     : occupancy === 'ready'
                       ? 'text-success'
                       : occupancy === 'preparing'
-                        ? 'text-amber-800'
+                        ? 'text-amber-800 dark:text-amber-300'
                         : occupancy === 'dining'
-                          ? 'text-sky-800'
+                          ? 'text-sky-800 dark:text-sky-300'
                           : occupancy === 'seated'
-                            ? 'text-orange-800'
+                            ? 'text-orange-800 dark:text-orange-300'
                             : 'text-success';
 
                 return (
@@ -379,7 +379,7 @@ export const WaiterQueueScreen: React.FC = () => {
                         </span>
                       </div>
                       {tableUnpaidTotal > 0 && (
-                        <span className="font-mono text-[10px] font-bold text-amber-900 tabular-nums">
+                        <span className="font-mono text-[10px] font-bold text-amber-900 dark:text-amber-300 tabular-nums">
                           COD Due · ₹{tableUnpaidTotal.toLocaleString('en-IN')}
                         </span>
                       )}
@@ -415,7 +415,7 @@ export const WaiterQueueScreen: React.FC = () => {
         {unpaidCodOrders.length > 0 && (
           <section
             aria-labelledby="waiter-cod-alert-heading"
-            className="rounded-lg bg-amber-50/95 border-2 border-amber-400 p-4 flex flex-col gap-3 shadow-xs"
+            className="rounded-lg bg-amber-50/95 dark:bg-amber-950/45 border-2 border-amber-400 dark:border-amber-600/80 p-4 flex flex-col gap-3 shadow-xs"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -427,17 +427,17 @@ export const WaiterQueueScreen: React.FC = () => {
                 <div className="min-w-0">
                   <h2
                     id="waiter-cod-alert-heading"
-                    className="font-headline text-base font-bold text-amber-950 leading-tight"
+                    className="font-headline text-base font-bold text-amber-950 dark:text-amber-100 leading-tight"
                   >
                     Payment Yet to Be Collected (COD) · {unpaidCodOrders.length}{' '}
                     {unpaidCodOrders.length === 1 ? 'Order' : 'Orders'}
                   </h2>
-                  <p className="font-body text-xs text-amber-900">
+                  <p className="font-body text-xs text-amber-900 dark:text-amber-200/90">
                     Collect cash at the table and confirm below before clearing the table.
                   </p>
                 </div>
               </div>
-              <span className="px-2.5 py-1 rounded bg-amber-200/80 border border-amber-400 font-mono text-sm font-bold text-amber-950 tabular-nums shrink-0">
+              <span className="px-2.5 py-1 rounded bg-amber-200/80 dark:bg-amber-900/60 border border-amber-400 dark:border-amber-600 font-mono text-sm font-bold text-amber-950 dark:text-amber-100 tabular-nums shrink-0">
                 ₹{unpaidCodTotal.toLocaleString('en-IN')} Due
               </span>
             </div>
@@ -457,7 +457,7 @@ export const WaiterQueueScreen: React.FC = () => {
                 return (
                   <div
                     key={order.id}
-                    className="rounded-md bg-white border border-amber-300 px-3 py-2.5 flex items-center justify-between gap-2.5"
+                    className="rounded-md bg-white dark:bg-light-surface-container-lowest border border-amber-300 dark:border-amber-700/70 px-3 py-2.5 flex items-center justify-between gap-2.5"
                   >
                     <div className="min-w-0 flex flex-col gap-0.5">
                       <div className="flex items-center gap-1.5 flex-wrap">
@@ -471,7 +471,7 @@ export const WaiterQueueScreen: React.FC = () => {
                           {statusWord}
                         </span>
                       </div>
-                      <span className="font-body text-[11px] text-amber-900">
+                      <span className="font-body text-[11px] text-amber-900 dark:text-amber-200">
                         Waiter: <strong>{order.waiter}</strong> ·{' '}
                         <span className="font-mono font-bold tabular-nums">
                           ₹{order.total.toLocaleString('en-IN')}
@@ -598,7 +598,7 @@ export const WaiterQueueScreen: React.FC = () => {
                           {task.table}
                         </span>
                         {task.isAddOn && (
-                          <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-body text-[11px] font-bold uppercase tracking-wide">
+                          <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/70 text-amber-900 dark:text-amber-200 font-body text-[11px] font-bold uppercase tracking-wide">
                             <span className="material-symbols-outlined text-xs" aria-hidden="true">
                               bolt
                             </span>
@@ -651,18 +651,18 @@ export const WaiterQueueScreen: React.FC = () => {
                     )}
 
                     {task.paymentStatus === 'pending' ? (
-                      <div className="rounded bg-amber-50 border border-amber-300 px-3 py-2.5 flex flex-col gap-2">
+                      <div className="rounded bg-amber-50 dark:bg-amber-950/45 border border-amber-300 dark:border-amber-700/70 px-3 py-2.5 flex flex-col gap-2">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1 font-body text-xs font-bold text-amber-950">
+                          <span className="inline-flex items-center gap-1 font-body text-xs font-bold text-amber-950 dark:text-amber-100">
                             <span
-                              className="material-symbols-outlined text-sm text-amber-700"
+                              className="material-symbols-outlined text-sm text-amber-700 dark:text-amber-300"
                               aria-hidden="true"
                             >
                               payments
                             </span>
                             <span>Payment Pending (COD)</span>
                           </span>
-                          <span className="font-mono text-xs font-bold text-amber-950 tabular-nums">
+                          <span className="font-mono text-xs font-bold text-amber-950 dark:text-amber-100 tabular-nums">
                             ₹{task.total.toLocaleString('en-IN')}
                           </span>
                         </div>
@@ -683,7 +683,7 @@ export const WaiterQueueScreen: React.FC = () => {
                         </button>
                       </div>
                     ) : task.paymentCollectedBy ? (
-                      <div className="rounded bg-emerald-50/70 border border-emerald-200 px-2.5 py-1.5 flex items-center justify-between gap-2 text-emerald-900">
+                      <div className="rounded bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-700/70 px-2.5 py-1.5 flex items-center justify-between gap-2 text-emerald-900 dark:text-emerald-200">
                         <span className="inline-flex items-center gap-1 font-body text-[11px] font-semibold">
                           <span className="material-symbols-outlined text-sm" aria-hidden="true">
                             check_circle
